@@ -1,0 +1,1 @@
+window.MEDVEDEV_ACADEMY8_COMBAT_ART={"kat":"assets/startup-webp/0c6ce97c29a8b2cf.webp","skulls":"assets/startup-webp/a6312a932d2f0f6d.webp"};

@@ -1,0 +1,1 @@
+window.MEDVEDEV_ROAD_STORY_ART={"src":"assets/startup-webp/a67a62b0e5bf39fa.webp","frames":{"ferry":[0,4,128,124],"bridgeTrace":[128,19,128,109],"clubs":[256,24,128,104],"armour":[384,45,128,83],"workshop":[0,156,128,100],"beam":[128,152,128,104],"camp":[256,174,128,82]}};

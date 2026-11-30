@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title></title>
+<style>
+html{color-scheme:dark;background:#161b22;color:#f4ead7;font:18px/1.5 system-ui,sans-serif}body{margin:0;min-height:100vh;display:grid;place-items:center}main{box-sizing:border-box;max-width:540px;padding:24px}h1{font-size:24px}button{font:inherit;color:inherit;background:#343c49;border:1px solid #b39763;border-radius:10px;min-height:48px;padding:10px 24px}button[hidden]{display:none}
+</style>
+<main><h1 id="title"></h1><p id="status" role="status" aria-live="polite"></p><button id="retry" hidden></button></main>
+<script>
+'use strict';
+// A separate document has no game writers, cached profile or unload saves.
+const requestKey='medvedev-delete-request-v1';
+let deletionRequest;
+try{deletionRequest=JSON.parse(sessionStorage.getItem(requestKey));sessionStorage.removeItem(requestKey)}catch{}
+const labelNames=['title','busy','blocked','error','retry'];
+const authorized=deletionRequest?.confirmed===true&&Number.isFinite(deletionRequest.at)&&Math.abs(Date.now()-deletionRequest.at)<60000&&labelNames.every(key=>typeof deletionRequest.labels?.[key]==='string');
+// VK3: VK Storage keys are erased after the local data; a failure shows the retry button.
+function wipeCloud(){
+if(deletionRequest.cloud!=='vk')return Promise.resolve();
+return new Promise((resolve,reject)=>{
+ let done=false;
+ const finish=error=>{if(done)return;done=true;clearTimeout(timer);error?reject(error):resolve()},timer=setTimeout(()=>finish(Error('cloud-timeout')),20000);
+ const run=async()=>{try{
+  const bridge=window.vkBridge;await bridge.send('VKWebAppInit');
+  for(let round=0;round<3;round++){
+   const listed=await bridge.send('VKWebAppStorageGetKeys',{count:1000,offset:0}),keys=(Array.isArray(listed?.keys)?listed.keys:[]).map(key=>typeof key==='string'?key:key?.key).filter(key=>typeof key==='string'&&key);
+   if(!keys.length)return finish();
+   for(const key of keys)await bridge.send('VKWebAppStorageSet',{key,value:''});
+  }
+  finish(Error('cloud-left'));
+ }catch(error){finish(error||Error('cloud'))}};
+ if(window.vkBridge){run();return}
+ const script=document.createElement('script');script.src='assets/vendor/vk-bridge-2.15.12.min.js';
+ script.onload=()=>window.vkBridge?run():finish(Error('cloud-bridge'));script.onerror=()=>{script.remove();finish(Error('cloud-bridge'))};
+ document.head.append(script);
+});
+}
+function wipeDatabase(name){
+return new Promise(resolve=>{
+ let timer,done=false;
+ const finish=status=>{if(done)return;done=true;clearTimeout(timer);resolve(status)};
+ try{
+  const request=indexedDB.deleteDatabase(name);
+  request.onsuccess=()=>finish('deleted');request.onerror=()=>finish('error');
+  request.onblocked=()=>{timer??=setTimeout(()=>finish('blocked'),3000)};
+ }catch{finish('error')}
+});
+}
+async function eraseDeviceData(){
+const status=document.getElementById('status'),retry=document.getElementById('retry'),labels=deletionRequest.labels;
+retry.hidden=true;status.textContent=labels.busy;
+let failed=false,blocked=false;
+const databases=new Set(['medvedev-platform-lock-v1']);
+if(window.indexedDB){
+ try{if(indexedDB.databases)for(const db of await indexedDB.databases())if(db.name?.startsWith('medvedev-'))databases.add(db.name)}catch{failed=true}
+ const results=await Promise.all([...databases].map(wipeDatabase));
+ blocked=results.includes('blocked');failed ||= results.includes('error');
+}
+for(const name of ['localStorage','sessionStorage'])try{
+ const storage=window[name],keys=Array.from({length:storage.length},(_,i)=>storage.key(i)).filter(key=>key?.startsWith('medvedev-'));
+ for(const key of keys)try{storage.removeItem(key)}catch{failed=true}
+ if(keys.some(key=>storage.getItem(key)!==null))failed=true;
+}catch{failed=true}
+try{await wipeCloud()}catch{failed=true}
+if(blocked||failed){status.textContent=blocked?labels.blocked:labels.error;retry.hidden=false;retry.focus();return}
+location.replace('./index.html?lang=ru');
+}
+if(!authorized)location.replace('./index.html?lang=ru');
+else{
+ document.title=document.getElementById('title').textContent=deletionRequest.labels.title;
+ const retry=document.getElementById('retry');retry.textContent=deletionRequest.labels.retry;retry.onclick=eraseDeviceData;
+ eraseDeviceData();
+}
+</script>
+</html>

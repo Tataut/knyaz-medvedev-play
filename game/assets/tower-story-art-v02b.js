@@ -1,0 +1,1 @@
+window.MEDVEDEV_TOWER_STORY_ART={"src":"assets/startup-webp/ee81746efe0cb164.webp","frames":{"papers":[0,28,128,100],"stores":[128,8,128,120],"dust":[256,41,128,87]}};

@@ -1,0 +1,1 @@
+window.MEDVEDEV_DUNGEON_ART={"cage":"assets/startup-webp/7201e378ae8e3058.webp","key":"assets/startup-webp/a781fe8ac60e9857.webp","guard":"assets/startup-webp/c3e2c9ebdabf42ea.webp"};

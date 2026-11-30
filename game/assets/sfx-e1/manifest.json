@@ -1,0 +1,132 @@
+{
+  "version": "2026-11-28",
+  "format": "MP3 64 кбит/с, моно, 44,1 кГц",
+  "source": "Звук игры/готово (sfx-enemy-*), ElevenLabs Sound Effects v3; mage-charge, mage-shot, wolf-growl — Sonniss GDC 2026 (sonniss2 28.11, отрезок wolfgrowl2 29.11); dog-growl — Pixabay 103211 (wolfgrowl2 29.11)",
+  "files": [
+    {
+      "id": "scarecrow-windup",
+      "file": "scarecrow-windup.mp3",
+      "duration": 1.0,
+      "volumeDb": 0,
+      "bytes": 8611
+    },
+    {
+      "id": "wolf-growl",
+      "file": "wolf-growl.mp3",
+      "duration": 1.0,
+      "volumeDb": 0,
+      "bytes": 8611
+    },
+    {
+      "id": "wolf-leap-soft",
+      "file": "wolf-leap-soft.mp3",
+      "duration": 0.6,
+      "volumeDb": 0,
+      "bytes": 5267
+    },
+    {
+      "id": "skinner-windup",
+      "file": "skinner-windup.mp3",
+      "duration": 1.1,
+      "volumeDb": 0,
+      "bytes": 9447
+    },
+    {
+      "id": "skinner-hit",
+      "file": "skinner-hit.mp3",
+      "duration": 0.5,
+      "volumeDb": 0,
+      "bytes": 4640
+    },
+    {
+      "id": "skinner-death",
+      "file": "skinner-death.mp3",
+      "duration": 1.8,
+      "volumeDb": 0,
+      "bytes": 14880
+    },
+    {
+      "id": "mage-charge",
+      "file": "mage-charge.mp3",
+      "duration": 0.68,
+      "volumeDb": 0,
+      "bytes": 5851
+    },
+    {
+      "id": "mage-shot",
+      "file": "mage-shot.mp3",
+      "duration": 0.74,
+      "volumeDb": 0,
+      "bytes": 6269
+    },
+    {
+      "id": "dog-growl",
+      "file": "dog-growl.mp3",
+      "duration": 1.1,
+      "volumeDb": 0,
+      "bytes": 9447
+    },
+    {
+      "id": "dog-bite",
+      "file": "dog-bite.mp3",
+      "duration": 0.235,
+      "volumeDb": 0,
+      "bytes": 2341
+    },
+    {
+      "id": "dog-death",
+      "file": "dog-death.mp3",
+      "duration": 0.48,
+      "volumeDb": -3,
+      "bytes": 4431
+    },
+    {
+      "id": "mage-hit",
+      "file": "mage-hit.mp3",
+      "duration": 0.4,
+      "volumeDb": 0,
+      "bytes": 3804
+    },
+    {
+      "id": "mage-death",
+      "file": "mage-death.mp3",
+      "duration": 1.4,
+      "volumeDb": 0,
+      "bytes": 11745
+    },
+    {
+      "id": "hound-step",
+      "file": "hound-step.mp3",
+      "duration": 0.19,
+      "volumeDb": 5,
+      "bytes": 2088
+    },
+    {
+      "id": "hound-growl",
+      "file": "hound-growl.mp3",
+      "duration": 0.31,
+      "volumeDb": -3,
+      "bytes": 2924
+    },
+    {
+      "id": "hound-bite",
+      "file": "hound-bite.mp3",
+      "duration": 0.145,
+      "volumeDb": 5,
+      "bytes": 1670
+    },
+    {
+      "id": "hound-death",
+      "file": "hound-death.mp3",
+      "duration": 0.33,
+      "volumeDb": 0,
+      "bytes": 3133
+    }
+  ],
+  "processing": {
+    "wolf-leap-soft": "wolf-leap: low-pass 1.4 kHz, -0.8 dB; входной файл менеджера crack1",
+    "dog-growl": "Pixabay 103211 «growling beast», нарезка автора ≈1,1 с: моно, +2,4 дБ, спад 80 мс",
+    "dog-bite": "2026-11-03_wolf-growl-2.wav: короткий рык, темп ×1.42, срез 150–1950 Гц",
+    "dog-death": "2026-11-03_wolf-growl-4.wav: хвост рыка, срез 135–1800 Гц, затухание 330 мс"
+  }
+}
