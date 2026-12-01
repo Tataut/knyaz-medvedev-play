@@ -1,19 +1,9 @@
 {
  "pack": "звук-2011",
  "source": "КНИГА/Медведев/Звук игры/готово/звук-2011/manifest.json",
- "alternates": "shotsnd1 30.11: запасные варианты лежат рядом — sfx-skill-bolt-shot-b.mp3 (мягкий «пум» вместо взмаха) и sfx-skill-bolt-hit-b.mp3 (глухой удар вместо шлепка); включить — заменить имя в поле file строки события, уровень уже подогнан под тот же volumeDb; для сборки поменять имя и в config/runtime-files.json",
+ "alternates": "sndback1 01.12: выстрел героя (boltLaunch) и подбор кристалла (gem) снова синтез игры, их файлы убраны (копии — история git и Звук игры/готово/звук-2011); запасной вариант лежит рядом — sfx-skill-bolt-hit-b.mp3 (глухой удар вместо шлепка); включить — заменить имя в поле file строки skill-bolt-hit, уровень уже подогнан под тот же volumeDb; для сборки поменять имя и в config/runtime-files.json",
  "note": "volumeDb — дБ к sfx-hero-hit-enemy (пакет 18.11); repeat — не чаще minInterval с и не больше maxVoices голосов; loop — точки петли в секундах от начала звука",
  "files": [
-  {
-   "id": "skill-bolt-shot",
-   "file": "sfx-skill-bolt-shot.mp3",
-   "duration": 0.19,
-   "volumeDb": -9.8,
-   "repeat": {
-    "minInterval": 0.08,
-    "maxVoices": 2
-   }
-  },
   {
    "id": "skill-bolt-hit",
    "file": "sfx-skill-bolt-hit.mp3",
@@ -185,36 +175,6 @@
    "file": "sfx-battle-elite.mp3",
    "duration": 0.947,
    "volumeDb": 0.0
-  },
-  {
-   "id": "battle-gem",
-   "file": "sfx-battle-gem.mp3",
-   "duration": 0.14,
-   "volumeDb": -10.5,
-   "repeat": {
-    "minInterval": 0.05,
-    "maxVoices": 2
-   }
-  },
-  {
-   "id": "battle-gem-2",
-   "file": "sfx-battle-gem-2.mp3",
-   "duration": 0.125,
-   "volumeDb": -10.5,
-   "repeat": {
-    "minInterval": 0.05,
-    "maxVoices": 2
-   }
-  },
-  {
-   "id": "battle-gem-3",
-   "file": "sfx-battle-gem-3.mp3",
-   "duration": 0.111,
-   "volumeDb": -10.5,
-   "repeat": {
-    "minInterval": 0.05,
-    "maxVoices": 2
-   }
   },
   {
    "id": "battle-gem-big",
