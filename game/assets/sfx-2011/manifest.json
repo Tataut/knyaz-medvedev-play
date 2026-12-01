@@ -1,13 +1,14 @@
 {
  "pack": "звук-2011",
  "source": "КНИГА/Медведев/Звук игры/готово/звук-2011/manifest.json",
+ "alternates": "shotsnd1 30.11: запасные варианты лежат рядом — sfx-skill-bolt-shot-b.mp3 (мягкий «пум» вместо взмаха) и sfx-skill-bolt-hit-b.mp3 (глухой удар вместо шлепка); включить — заменить имя в поле file строки события, уровень уже подогнан под тот же volumeDb; для сборки поменять имя и в config/runtime-files.json",
  "note": "volumeDb — дБ к sfx-hero-hit-enemy (пакет 18.11); repeat — не чаще minInterval с и не больше maxVoices голосов; loop — точки петли в секундах от начала звука",
  "files": [
   {
    "id": "skill-bolt-shot",
    "file": "sfx-skill-bolt-shot.mp3",
-   "duration": 0.306,
-   "volumeDb": 0.0,
+   "duration": 0.19,
+   "volumeDb": -9.8,
    "repeat": {
     "minInterval": 0.08,
     "maxVoices": 2
@@ -16,8 +17,8 @@
   {
    "id": "skill-bolt-hit",
    "file": "sfx-skill-bolt-hit.mp3",
-   "duration": 0.45,
-   "volumeDb": -1.1,
+   "duration": 0.192,
+   "volumeDb": -4.1,
    "repeat": {
     "minInterval": 0.06,
     "maxVoices": 2

@@ -1,7 +1,7 @@
 {
   "version": "2026-11-28",
   "format": "MP3 64 кбит/с, моно, 44,1 кГц",
-  "source": "Звук игры/готово (sfx-enemy-*), ElevenLabs Sound Effects v3; mage-charge, mage-shot, wolf-growl — Sonniss GDC 2026 (sonniss2 28.11, отрезок wolfgrowl2 29.11); dog-growl — Pixabay 103211 (wolfgrowl2 29.11)",
+  "source": "Звук игры/готово (sfx-enemy-*), ElevenLabs Sound Effects v3; mage-charge, mage-shot, wolf-growl, scarecrow-death — Sonniss GDC 2026 (sonniss2 28.11, отрезок wolfgrowl2 29.11, shotsnd1 30.11); dog-growl — Pixabay 103211 (wolfgrowl2 29.11)",
   "files": [
     {
       "id": "scarecrow-windup",
@@ -88,6 +88,13 @@
       "bytes": 3804
     },
     {
+      "id": "scarecrow-death",
+      "file": "scarecrow-death.mp3",
+      "duration": 0.275,
+      "volumeDb": 0,
+      "bytes": 3144
+    },
+    {
       "id": "mage-death",
       "file": "mage-death.mp3",
       "duration": 1.4,
@@ -124,6 +131,7 @@
     }
   ],
   "processing": {
+    "scarecrow-death": "shotsnd1 30.11: Sonniss ESM Fantasy Game 2 «CLOTHFlp Cloth Canvas Bag Slide Light 02», 0,055–0,330 с, полоса 120 Гц–2 кГц, вход 8 мс, спад 90 мс; запасной scarecrow-death-b.mp3 (CSD Cartoon Bubbles Short, 0,222–0,450 с) — заменить file и bytes (2635), duration 0.228 и путь в config/runtime-files.json",
     "wolf-leap-soft": "wolf-leap: low-pass 1.4 kHz, -0.8 dB; входной файл менеджера crack1",
     "dog-growl": "Pixabay 103211 «growling beast», нарезка автора ≈1,1 с: моно, +2,4 дБ, спад 80 мс",
     "dog-bite": "2026-11-03_wolf-growl-2.wav: короткий рык, темп ×1.42, срез 150–1950 Гц",
