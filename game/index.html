@@ -1035,7 +1035,7 @@ body:has(>#game>#overlay.gift[style*="display: flex"]) .devpanel-button,body:has
 #topUI.ui1 #chapterObjective[data-hud2-route=true]:not([data-hudgoal-expired=true]):not([data-boss-corner=true]):has(#objectiveClockLabel:empty) #objectiveTitle{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 #topUI.ui1 #chapterObjective[data-hud2-route=true] .objective-track{display:block;height:7px;border:1px solid var(--ui-edge);border-radius:5px;margin:4px 0 0;background:var(--ui-shadow)}
 #topUI.ui1 #objectiveFill{height:100%;background:var(--ui-ochre)}
-#hud2BossPortrait{position:absolute;right:0;top:0;width:38px;height:38px;border:2px solid var(--ui-ochre);border-radius:9px;background:var(--ui-paper);filter:brightness(1.12)}
+#hud2BossPortrait{position:absolute;right:0;top:0;width:38px;height:38px;border:2px solid var(--battle-rim);border-radius:var(--battle-radius);background:var(--ui-paper)}
 #topUI.ui1 #chapterObjective[data-hud2-route=true][data-hud2-portrait=false]{padding-right:0;min-height:28px}
 #hud2GoalCue,#hud2BossWarning{position:absolute;pointer-events:none;z-index:4;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--ui-text);font:600 24px var(--ui-body-font)}
 #hud2GoalCue[hidden],#hud2BossWarning[hidden],#hud2BossPortrait[hidden],#hud2GoalPortrait[hidden]{display:none}
@@ -1043,9 +1043,8 @@ body:has(>#game>#overlay.gift[style*="display: flex"]) .devpanel-button,body:has
 #hud2GoalCue canvas{width:48px;height:48px}
 .hud2-cue-time{font:600 14px/1.3 var(--ui-body-font);white-space:nowrap}
 #objectiveClockLabel{display:none;color:var(--ui-ochre)}
-/* GOAL1 08.11: the last 5 s of a timed event — the goal line turns red and blinks. */
-#topUI.ui1 #chapterObjective[data-goal1-urgent=true] #objectiveTitle,#topUI.ui1 #chapterObjective[data-goal1-urgent=true] #objectiveClockLabel,#topUI.ui1 #chapterObjective[data-goal1-urgent=true] #objectiveClock{color:#ff7a5c!important;animation:goal1Urgent .45s ease-in-out infinite alternate}
-@keyframes goal1Urgent{to{opacity:.5}}@media(prefers-reduced-motion:reduce){#topUI.ui1 #chapterObjective[data-goal1-urgent=true] *{animation:none!important}}
+/* GOAL1: keep the last five seconds readable over the field. */
+#topUI.ui1 #chapterObjective[data-goal1-urgent=true][data-hud2-route=true] :is(#objectiveTitle,#objectiveClockLabel,#objectiveClock){color:#ffb7a4}
 #topUI.ui1 #chapterObjective[data-hud2-route=true] #objectiveClockLabel{display:inline}
 #combatBottom.ui1[data-hud2-prep=true]{top:196px;bottom:auto}
 .hud2-clock{width:27px;height:27px;border:2px solid var(--ui-ochre);border-radius:50%;position:relative;flex:none}
@@ -1120,7 +1119,7 @@ body:has(>#game>#overlay.gift[style*="display: flex"]) .devpanel-button,body:has
 #hud2BossWarning .ui-icon path:first-child{fill:#B84C3B}
 #hud2BossWarning .ui-icon path+path{stroke-width:2.4}
 #hud2BossWarning .hud2-plate{display:flex;align-items:center;gap:6px}
-#hud2BossWarning canvas{width:28px;height:28px;flex:none;display:block;background:var(--ui-icon-paper);border-radius:8px;image-rendering:pixelated;filter:brightness(1.12)}
+#hud2BossWarning canvas{width:28px;height:28px;flex:none;display:block;background:var(--ui-icon-paper);border-radius:var(--battle-radius);image-rendering:pixelated}
 #hud2BossWarning strong{font:800 18px/1 var(--ui-title-font);color:#F5EDD9;white-space:nowrap}
 #hud2BossWarning strong:empty{display:none}
 #hud2GoalCue{top:142px}
@@ -1363,7 +1362,7 @@ body:has(>#game>#overlay.gift[style*="display: flex"]) .devpanel-button,body:has
 #topUI.ui1[data-first-frame=true] #hud{display:flex;flex-direction:column;padding-top:max(4px,var(--safe-area-top));padding-bottom:2px}
 #topUI.ui1[data-first-frame=true] #buffs:empty{margin-top:0}
 #topUI.ui1[data-first-frame=true] .combat-top{order:-1;grid-template-columns:minmax(48px,1fr) auto minmax(max-content,1fr);gap:4px;height:28px}
-#topUI.ui1[data-first-frame=true] #pause{position:absolute;z-index:1;top:max(3px,var(--safe-area-top));left:max(12px,var(--safe-area-left));width:40px;height:40px;min-width:40px;min-height:40px;margin:0}
+#topUI.ui1[data-first-frame=true] #pause{position:absolute;z-index:1;top:max(3px,var(--safe-area-top));left:max(12px,var(--safe-area-left));margin:0}
 #topUI.ui1[data-first-frame=true] #pause .ui-icon{width:18px;height:18px}
 #topUI.ui1[data-first-frame=true] #battleTime{grid-column:2;grid-row:1;justify-self:center}
 #topUI.ui1[data-first-frame=true] #battleTimeLabel,#topUI.ui1[data-first-frame=true] #battleTime>.ui-icon{display:none}
@@ -2327,7 +2326,7 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 @container game (min-height:750px){#overlay.ui2 .endflow-win .result-earned>:is(.result-coins,.result-fragments,.sio-result-xp){padding:5px 6px 6px}#overlay.ui2 .endflow-win .result-earned>:is(.result-coins,.result-fragments,.sio-result-xp)>:is(.coin,.ui-icon,.ui-art){width:30px;height:30px}#overlay.ui2 .endflow-win .result-earned>:is(.result-coins,.result-fragments,.sio-result-xp)>:is(b,strong){font-size:30px}}
 @container game (max-height:740px){#overlay.ui2 .endflow-win .endflow-chapters>.r5-boss-down{padding-bottom:5px}}
 /* MOBHUD1: early chapters use a field health bar and a single phase hint. */
-#game[data-field-boss-hud=true] #topUI.ui1 #chapterObjective[data-boss=true]{min-height:0;padding:0;border:0;background:none;text-align:center;text-shadow:0 1px 3px #101813,0 1px 5px #101813}
+#game[data-field-boss-hud=true] #topUI.ui1 #chapterObjective[data-boss=true]{min-height:0;padding:0;border:0;background:none;text-align:center;text-shadow:none}
 #game[data-field-boss-hud=true] #topUI #bossbar :is(.boss-track,#bossHealth,#bossSourceIcon),
 #game[data-field-boss-hud=true] #topUI #bossbar[data-mazepov=true] #bosslabel{display:none}
 #game[data-field-boss-hud=true] #bossbar :is(#bosslabel,#bossPhase):not([hidden]){position:static;display:inline-block;max-width:100%;margin:0;padding:0;background:none;color:var(--ui-paper);font-size:13px;vertical-align:middle}
@@ -2335,17 +2334,21 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 #game[data-field-boss-hud=true] #bossbar #bossCharge:not([hidden]){position:static;display:inline-block;margin-left:6px;vertical-align:middle}
 #game[data-field-boss-hud=true] #bossbar #bossChargeHint:not([hidden]){position:static;display:inline-block;width:20px;height:20px;margin-left:6px;vertical-align:middle}
 #game[data-field-boss-hud=true] #bossChargeHint svg{width:20px;height:20px}
-#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] #pause{width:44px;height:44px;min-width:44px;min-height:44px}
-#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] .combat-top{height:24px}
+#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] #hud{padding-top:var(--safe-area-top);padding-bottom:0}
+#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] #pause{top:calc(var(--safe-area-top) + 5px)}
+#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] .combat-top{height:25px}
 #game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] #pause .ui-icon,
 #game[data-mobile-battle-hud=true] #xpIcon img.ui-icon,
 #game[data-mobile-battle-hud=true] #topUI #chapterObjective #objectiveClockIcon,
 #game[data-mobile-battle-hud=true] #bossTimer .ui-icon,
 #game[data-mobile-battle-hud=true] #goalDirection,
 #game[data-mobile-battle-hud=true] #goalDirection svg{width:20px;height:20px}
-#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] .xp-track{height:16px;min-height:16px;margin-left:96px}
-#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] .xp-caption{inset:0 calc(100% + 4px) 0 auto;width:max-content;height:auto;font-size:13px;font-weight:700;line-height:16px}
-#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] #chapterObjective[data-hud2-route=true]{margin-top:5px}
+#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] .xp-track{order:-2;height:5px;min-height:5px;margin:0}
+#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] .xp-caption{inset:4px auto auto 56px;width:max-content;height:25px;font-size:13px;font-weight:700;line-height:16px}
+#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] #chapterObjective:is([data-hud2-route=true],[data-boss=true]){align-self:flex-end;width:calc(100% - 56px);max-width:calc(100% - 56px);margin-top:1px}
+#game[data-mobile-battle-hud=true][data-field-boss-hud=true] #topUI.ui1 #chapterObjective[data-boss=true]{padding-bottom:2px}
+#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] #chapterObjective[data-first-compact=true]:not([data-goal1-urgent=true]){width:fit-content;align-self:center}
+#game[data-mobile-battle-hud=true] #topUI.ui1[data-first-frame=true] #chapterObjective[data-hud2-route=true][data-hud2-portrait=false]{min-height:22px}
 #game[data-mobile-battle-hud=true] #trialNotice{top:calc(var(--trial-hud-height,137px) + 6px);max-width:calc(100% - 16px);box-sizing:border-box;font-size:13px;line-height:16px;text-align:center;white-space:normal;overflow-wrap:anywhere}
 #game[data-mobile-battle-hud=true]:has(#battleOffers[data-upper=true][style*="display: flex"]) #trialNotice{left:8px;transform:none;max-width:calc(100% - 84px)}
 @container game (height < 640px){
@@ -2360,23 +2363,28 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 #game[data-mobile-battle-hud=true] #battleOffers.ui1 #hudHeal .rewarded-film{width:20px;height:20px}
 #game[data-mobile-battle-hud=true] #topUI.ui1 #buffs{gap:2px;flex-wrap:wrap}
 #game[data-mobile-battle-hud=true] #topUI.ui1 #buffs:not(:empty){margin-top:2px}
-#game[data-mobile-battle-hud=true] #topUI.ui1:has(#bossTimer:not([hidden])) #buffs{margin-right:84px}
-#game[data-mobile-battle-hud=true] #buffs .battle-skill{position:relative;display:grid;place-items:center;flex:none;width:34px;height:34px;background:#172721e6;border-radius:4px}
-#game[data-mobile-battle-hud=true] #buffs .battle-skill[data-awakened]{box-shadow:inset 0 0 0 1px #f5d18c}
+#game[data-mobile-battle-hud=true] #topUI.ui1:has(#bossTimer:not([hidden])) #buffs:has(>.battle-skill){
+  display:grid;grid-template-columns:repeat(auto-fill,34px);grid-auto-flow:dense;
+}
+#game[data-mobile-battle-hud=true] #topUI.ui1:has(#bossTimer:not([hidden])) #buffs:has(>.battle-skill)::before{
+  content:"";grid-row:1;grid-column:-3 / -1;
+}
+#game[data-mobile-battle-hud=true] #buffs .battle-skill{width:34px;height:34px}
 #game[data-mobile-battle-hud=true] #buffs .battle-skill .skill-picture{width:34px;height:34px;margin:0}
-/* MOBHUD5 28.11: battle icons of one order with the 44 px pause — 34 px with a 13 px level in the corner, six in one row beside the boss timer;
-   the row rises 2 px so the HUD grows 4 px and the boss bar keeps its place by the exposed head at the boss card. */
-#game[data-mobile-battle-hud=true] #buffs .battle-skill-level{position:absolute;right:-2px;bottom:-3px;min-width:8px;padding:0 2px;border-radius:3px;background:#0d1a15e6;color:#fff;font:700 13px/1 var(--ui-body-font);text-align:center}
+/* MOBHUD5: 34 px skills with a 13 px level, wrapping beside the boss timer. */
 #game[data-mobile-battle-hud=true] #buffs .battle-skill .skill-picture svg{width:100%;height:100%}
 /* PCSKILLS1 29.11 (Fable П-09): the wide PC battle row carries every held skill — combat and passive with a level — as on the phone (MOBHUD5), 40 px tiles with a 15 px level. */
 #game[data-pc-hud=true] #topUI.ui1 #buffs{gap:4px;flex-wrap:wrap}
-#game[data-pc-hud=true] #buffs .battle-skill{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;background:#172721e6;border-radius:5px}
-#game[data-pc-hud=true] #buffs .battle-skill[data-awakened]{box-shadow:inset 0 0 0 1px #f5d18c}
+#game[data-pc-hud=true] #buffs .battle-skill{width:40px;height:40px}
 #game[data-pc-hud=true] #buffs .battle-skill .skill-picture{width:40px;height:40px;margin:0}
 #game[data-pc-hud=true] #buffs .battle-skill .skill-picture svg{width:100%;height:100%}
-#game[data-pc-hud=true] #buffs .battle-skill-level{position:absolute;right:-2px;bottom:-3px;min-width:9px;padding:0 3px;border-radius:3px;background:#0d1a15e6;color:#fff;font:700 15px/1 var(--ui-body-font);text-align:center}
 #game[data-mobile-battle-hud=true] #topUI #bossPips{height:20px}
 #game[data-mobile-battle-hud=true] #topUI #bossPips i{width:20px;height:20px}
+#game[data-mobile-battle-hud=true] #chapterObjective[data-boss=true] #bossbar:has(#bossPips:not([hidden])){
+  display:flex!important;align-items:center;justify-content:center;gap:6px;
+}
+#game[data-mobile-battle-hud=true] #bossbar:has(#bossPips:not([hidden])) #bosslabel{min-width:0}
+#game[data-mobile-battle-hud=true] #topUI #bossbar #bossPips:not([hidden]){flex:none;margin:0;padding-inline:2px}
 #game[data-mobile-battle-hud=true] #overlay #goldenTrophy:not(.wide) .golden-line{font-size:12px}
 #game[data-mobile-battle-hud=true] #overlay .technique-panel .choice-heading h2{font-size:24px}
 #game[data-mobile-battle-hud=true] #overlay .skill-info{min-width:44px;min-height:44px}
@@ -2734,23 +2742,70 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
   box-shadow:0 1px 0 var(--ui-shadow);
 }
 
-#topUI.ui1 #pause{
-  color:var(--ui-ink);background:var(--ui-ochre);border-color:var(--ui-deep);box-shadow:none;
+#game{
+  --battle-plate:#22372b;--battle-rim:#657e67;--battle-edge:#0b160f;--battle-radius:8px;
 }
-#topUI.ui1 :is(#battleTime,.combat-counts,#xpTrack,.hp-track,.boss-track,#bossbar){
+#topUI.ui1 #pause{
+  width:48px;height:48px;min-width:48px;min-height:48px;
+  color:#172118;background:#edbd60 linear-gradient(#ffe5a1,#edbd60 50%,#cb8f34);
+  border-color:#845721;border-radius:var(--battle-radius);
+  box-shadow:0 2px 0 var(--battle-edge),inset 0 1px 0 #fff1bf;
+}
+#topUI.ui1 #pause:active{box-shadow:0 1px 0 var(--battle-edge);translate:0 1px}
+#topUI.ui1 :is(.combat-counts,.hp-track,.boss-track,#bossbar){
   color:var(--ui-text);background:var(--ui-deep);border-color:var(--ui-ochre-edge);text-shadow:none;box-shadow:none;
 }
-#topUI.ui1 :is(#level,#health,#timer,#kills,#runGold){
+#topUI.ui1 #timer{
+  color:var(--ui-text);background:var(--ui-deep);font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:none;
+}
+#topUI.ui1 #health{
   color:var(--ui-text);background:var(--ui-deep);text-shadow:none;box-shadow:none;
 }
-#topUI.ui1 :is(#xp,#hp){background:var(--ui-ochre)}
-#topUI.ui1 .xp-caption{color:var(--ui-text);text-shadow:none}
+#topUI.ui1 #hp{background:var(--ui-ochre)}
+#topUI.ui1 #xpTrack{background:#101b14;border-color:var(--battle-rim);box-shadow:none}
+#topUI.ui1 #xp{background:#e9b75a linear-gradient(#ffe6a2,#e9b75a 55%,#c4892f);box-shadow:none}
+#topUI.ui1 .xp-caption{color:#ffdb89;text-shadow:none}
+#topUI.ui1 .xp-caption #level{background:var(--ui-deep)}
+#topUI.ui1 #xpIcon .ui-icon{fill:#a57231;stroke:#ffdb89}
+#topUI.ui1 :is(.run-stat,#soulLives:not([hidden])){
+  color:var(--ui-text);background:var(--battle-plate);border:1px solid var(--battle-rim);
+  border-radius:var(--battle-radius);box-shadow:0 1px 0 var(--battle-edge);
+  font-variant-numeric:tabular-nums;text-shadow:none;
+}
+#topUI.ui1 .run-stat{padding-inline:3px}
+#topUI.ui1 .life-count.spent{color:#d5c9cd}
+#topUI.ui1 .life-count.spent .life-heart{color:#bdacb3}
+#topUI.ui1 #chapterObjective[data-hud2-route=true]{
+  background:var(--battle-plate);border-color:var(--battle-rim);border-radius:var(--battle-radius);
+  box-shadow:inset 0 -1px 0 var(--battle-edge);
+}
+#topUI.ui1 #objectiveFill{background:#a8c3a7}
+#topUI.ui1 #chapterObjective[data-hud2-route=true]:not([data-goal1-urgent=true]) :is(#objectiveClockLabel,#objectiveClock){color:var(--ui-text)}
+#hud2GoalCue,#hud2BossWarning .hud2-card{
+  background:var(--battle-plate);border:1px solid var(--battle-rim);border-radius:var(--battle-radius);
+  box-shadow:0 2px 0 var(--battle-edge);
+}
+#hud2BossWarning .hud2-card,#bossTimer{border-color:#cba761}
+#bossTimer{background:var(--battle-plate);color:var(--ui-text);font-size:14px;box-shadow:0 2px 0 var(--battle-edge)}
+.hud2-clock{border-color:var(--battle-rim)}
+#game #buffs .battle-skill{
+  position:relative;display:grid;place-items:center;flex:none;background:var(--battle-plate);
+  border-radius:var(--battle-radius);outline:1px solid var(--battle-rim);outline-offset:-1px;
+}
+#game #buffs .battle-skill[data-awakened]{outline:2px solid #b5cdaa;outline-offset:-2px}
+#game #buffs .battle-skill-level{
+  position:absolute;right:0;bottom:0;min-width:12px;padding:0 2px;
+  color:#fff5dc;background:#101b14;border:1px solid var(--battle-rim);border-radius:4px;
+  font:700 13px/1 var(--ui-body-font);text-align:center;
+}
+#game[data-pc-hud=true] #buffs .battle-skill-level{font-size:15px}
 #battleOffers.ui1 :is(#hudKuzya,#hudHeal,#hudHealBubble){border-color:var(--ui-ochre-edge);box-shadow:none}
 #battleOffers.ui1 :is(.offer-caption,.rewarded-title,.rewarded-status,#hudHealBubble){
   color:var(--ui-text);background:var(--ui-deep);text-shadow:none;box-shadow:none;
 }
 #waveWarning.ui1{
-  color:var(--ui-text);background:color-mix(in srgb,var(--ui-deep) 72%,transparent);border-color:var(--ui-danger);text-shadow:none;box-shadow:none;
+  color:var(--ui-text);background:rgba(16,29,22,.72);border:1px solid #cba761;
+  border-radius:var(--battle-radius);text-shadow:none;box-shadow:0 2px 0 var(--battle-edge);
 }
 .ui1 #battlePulse{color:var(--ui-text);background:var(--ui-deep);border-color:var(--ui-ochre-edge);box-shadow:none;text-shadow:none}
 #waveWarningEdges.ui1{--wave-edge:color-mix(in srgb,var(--ui-danger) 88%,var(--ui-ochre))}
@@ -3531,7 +3586,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies1-33c1de3c73762333.js?v=33c1de3c7376">
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies2-df5ce602b5d1fb57.js?v=df5ce602b5d1">
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies3-dfce195d22e3a690.js?v=dfce195d22e3">
-<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-10942c83cda12260.js?v=10942c83cda1">
+<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-16a3b69b3a876f32.js?v=16a3b69b3a87">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/rubik-a6fff2976ac8f347.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/symbols-f8be7793394613e1.woff2">
 <script data-site-preload>(function(){try{var e=localStorage;if(["medvedev-v06","medvedev-profile-backup-v2","medvedev-run-v1","medvedev-result-v1"].some((function(s){return e.getItem(s)})))return}catch(e){return}[["assets/allyfx1/eccab139fc470016.webp",""],["assets/animch2/49373f46e660551b.webp",""],["assets/animch2/999a42a33a45492c.webp",""],["assets/animch2/d17a8f81b1c8810b.webp",""],["assets/animch3/132b722254508dc5.webp",""],["assets/animch3/87372025abcc611d.webp",""],["assets/animch3/93a9b98b2eb06c24.webp",""],["assets/animch3/9540ceb2757906fb.webp",""],["assets/animch3/b0e7103d35354179.webp",""],["assets/animch3/f08d06b34aae365e.webp",""],["assets/bossfx1.webp",""],["assets/hound1/77294224e220f81b.webp",""],["assets/hound2/101a6986819af7aa.webp",""],["assets/knightfx1/2839a412b2f0bce7.webp",""],["assets/kuzya-portrait-art3/kuzya.webp",""],["assets/kuzya-sniper/107e52d17cfe6327.webp",""],["assets/kuzya-sniper/a922e36c47bc51b0.webp",""],["assets/kuzya-sniper/e2d4874e6021fdd5.webp",""],["assets/obsdash2/2839a412b2f0bce7.webp",""],["assets/props2/0b433928beb5b1f3.webp",""],["assets/props2/4dcccd33863d0082.webp",""],["assets/props2/67e2890410d73540.webp",""],["assets/props2/6926fa61f1fb38eb.webp",""],["assets/props2/847d5f96911e7b5b.webp",""],["assets/props2/8b2c74d72178bae8.webp",""],["assets/props2/d4d85b95efb742e5.webp",""],["assets/raider3/2b3b37d30c1fa683.webp",""],["assets/scare1/8fbc561ffac8a3be.webp",""],["assets/scare1/f5bbe8a060b01690.webp",""],["assets/shooter3/1c341dc435fa2383.webp",""],["assets/startup-webp/004bfd511ac9f194.webp",""],["assets/startup-webp/036984292c6b3174.webp",""],["assets/startup-webp/03a01d3ffd6fa8c0.webp",""],["assets/startup-webp/0656f7578d7e5cf8.webp",""],["assets/startup-webp/16dbbf7a8db19847.webp",""],["assets/startup-webp/16f8e1af134f84b5.webp",""],["assets/startup-webp/16fe38ebce9b3fbf.webp",""],["assets/startup-webp/173841df9a7271a3.webp",""],["assets/startup-webp/1b5c230bb09fc026.webp",""],["assets/startup-webp/1c899915a83d1a90.webp",""],["assets/startup-webp/1cab64860e64d501.webp",""],["assets/startup-webp/1ea05e933485b535.webp",""],["assets/startup-webp/2372ef2d5c794640.webp",""],["assets/startup-webp/254fefd4426e0e4d.webp",""],["assets/startup-webp/25844ef5d483a725.webp",""],["assets/startup-webp/25dfd00756f89d2a.webp",""],["assets/startup-webp/2c66ec26823189e7.webp",""],["assets/startup-webp/365ab993e0268e50.webp",""],["assets/startup-webp/40aff19a1b1b4c97.webp",""],["assets/startup-webp/4678beb8d5c14df0.webp",""],["assets/startup-webp/48b37bd122d05484.webp",""],["assets/startup-webp/4b3f4ff2f9a50087.webp",""],["assets/startup-webp/4b52eb958f063d30.webp",""],["assets/startup-webp/4d3a0ffdce8bb81a.webp",""],["assets/startup-webp/4dcc6d3ba2222131.webp",""],["assets/startup-webp/6345beac00e0f49f.webp",""],["assets/startup-webp/666724e712cc8000.webp",""],["assets/startup-webp/688870d77eb71d3b.webp",""],["assets/startup-webp/7201e378ae8e3058.webp",""],["assets/startup-webp/75f387255d1b6ea4.webp",""],["assets/startup-webp/770d00505fb21d6c.webp",""],["assets/startup-webp/7cad35581ed6dcb6.webp",""],["assets/startup-webp/7e0e67d5e9dec977.webp",""],["assets/startup-webp/82a258db58f578e3.webp",""],["assets/startup-webp/8520e6c97f0c956d.webp",""],["assets/startup-webp/87523704cc749968.webp",""],["assets/startup-webp/8b64cc12d9debecf.webp",""],["assets/startup-webp/9124ff6c21c70d7f.webp",""],["assets/startup-webp/9134470630d8fa38.webp",""],["assets/startup-webp/9473eed5e48e0ee0.webp",""],["assets/startup-webp/9a6dfb9f3df196d8.webp",""],["assets/startup-webp/9d3ed771a6c3356d.webp",""],["assets/startup-webp/abb50002e28367f9.webp",""],["assets/startup-webp/b4724af137cd6ca8.webp",""],["assets/startup-webp/b55b66feae576131.webp",""],["assets/startup-webp/b6d8fd146500fb0d.webp",""],["assets/startup-webp/b783b0bd744b1005.webp",""],["assets/startup-webp/bcf7fed41d82fda2.webp",""],["assets/startup-webp/bdd2dd3e0a0e8b00.webp",""],["assets/startup-webp/beae857f70c1ec96.webp",""],["assets/startup-webp/c6e6132cd0622ae5.webp",""],["assets/startup-webp/d0a7df30aed1bcf1.webp",""],["assets/startup-webp/d41b266b647952e5.webp",""],["assets/startup-webp/d967c4308bfdb999.webp",""],["assets/startup-webp/db2d94d160431fd7.webp",""],["assets/startup-webp/dbdea50dedefc1bf.webp",""],["assets/startup-webp/dd6ded243ad6c367.webp",""],["assets/startup-webp/e133b3aa2908c37a.webp",""],["assets/startup-webp/e50180f360670cec.webp",""],["assets/startup-webp/ef9ef96014a64cc1.webp",""],["assets/startup-webp/f22bd434146a1280.webp",""],["assets/startup-webp/f38d2abd855b1c79.webp",""],["assets/startup-webp/f4c83b8197aa0a69.webp",""],["assets/startup-webp/f9420f477ea34e31.webp",""],["assets/tank3/ba6cd01d15fdd6a9.webp",""],["assets/ui-icons/106c63573a6541d1.webp",""],["assets/ui-icons/12c2429d6ce6e45d.webp",""],["assets/ui-icons/13ea5da8c7d32424.webp",""],["assets/ui-icons/1d0ebdcf39f16c6a.webp",""],["assets/ui-icons/1f62168cec9f2627.webp",""],["assets/ui-icons/7a889a98c5465864.webp",""],["assets/ui-icons/958a6d9be5aaaf52.webp",""],["assets/ui-icons/da6ab20f781f53a7.webp",""],["assets/ui-icons/dd7795449ad30c62.webp",""],["assets/ui-icons/df54eb9d07975f35.webp",""],["assets/ui-icons/efb84de0c5080763.webp",""],["assets/ui-lock2/04b8729bb42886b3.webp",""],["assets/ukhfx1/3e5063e4ad9db3d3.webp",""]].forEach((function(e){var s=document.createElement("link");s.rel="preload";s.as="image";if(e[1])s.type=e[1];s.setAttribute("fetchpriority","low");s.href=e[0];document.head.appendChild(s)}))})();</script>
@@ -3563,7 +3618,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <script defer src="assets/startup-dependencies2-df5ce602b5d1fb57.js?v=df5ce602b5d1"></script>
 <script defer src="assets/world-v013.js?v=4e58eb25ca9c"></script>
 <script defer src="assets/startup-dependencies3-dfce195d22e3a690.js?v=dfce195d22e3"></script>
-<script defer src="assets/startup-game-10942c83cda12260.js?v=10942c83cda1"></script>
+<script defer src="assets/startup-game-16a3b69b3a876f32.js?v=16a3b69b3a87"></script>
 </template>
 <script data-startup-load>MedvedevBoot.load(document.getElementById('startupScripts'));</script>
 </body></html>
