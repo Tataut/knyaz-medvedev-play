@@ -3248,6 +3248,208 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   color:var(--ui-text);
 }
 #overlay.ui1 .battle-result-ui .rod-step.missed b{color:inherit}
+
+/* UISCR4: settings, seasonal path and menu notices. */
+#overlay:is(.misc-settings,.legal,.delete-data,.season,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock),
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt,#adToast.ui1{
+  --misc-radius:14px;--misc-outline:3px solid var(--ui-ink);--misc-raised:0 5px var(--ui-ink);
+}
+#overlay:is(.misc-settings,.legal,.delete-data,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock)>.ui2-panel,
+#overlay.season .pass-dialog,#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt{
+  box-sizing:border-box;color:var(--ui-ink);background:var(--ui-paper);border:var(--misc-outline);
+  border-radius:var(--misc-radius);box-shadow:var(--misc-raised);
+}
+#overlay:is(.misc-settings,.legal,.delete-data,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock)>.ui2-panel{
+  position:relative;padding:12px;gap:12px;max-width:440px;
+}
+#overlay:is(.delete-data,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock)>.ui2-panel{
+  height:auto;align-self:center;overflow:auto;
+}
+#overlay:is(.misc-settings,.legal,.delete-data,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock) :is(.ui2-heading,.misc-heading),
+#overlay.season .pass-dialog .misc-heading{
+  display:flex;align-items:center;gap:5px;padding:2px 0 7px;margin:0;min-width:0;
+}
+#overlay:is(.misc-settings,.legal,.delete-data,.gift,.gold-offer,.dozor,.energy,.confirm-run) :is(.ui2-heading,.misc-heading) h2,
+#overlay.misc-unlock .sio-unlock-panel h2,#overlay.season :is(.misc-title,#passDialogTitle),
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt>strong{
+  display:block;width:fit-content;max-width:100%;margin:0 auto;padding:6px 12px;min-width:0;
+  box-sizing:border-box;text-align:center;font:800 24px/1.08 var(--ui-title-font);
+  color:var(--ui-ink);background:var(--ui-ochre);border:var(--misc-outline);
+  border-radius:var(--misc-radius);box-shadow:var(--misc-raised);transform:rotate(-2deg);clip-path:none;text-shadow:none;
+}
+#overlay:is(.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock,.season) .misc-close{
+  position:relative;inset:auto;display:grid;place-items:center;flex:0 0 48px;
+  width:48px;height:48px;min-width:48px;min-height:48px;padding:0;margin:0;
+  border:0;background:none;box-shadow:none;transform:none;filter:none;
+}
+#overlay .misc-close>span{
+  display:block;position:relative;box-sizing:border-box;width:40px;height:40px;
+  border:var(--misc-outline);border-radius:50%;background:var(--ui-danger);
+  box-shadow:var(--misc-raised);pointer-events:none;
+}
+#overlay .misc-close>span::before,#overlay .misc-close>span::after{
+  content:'';position:absolute;inset:calc(50% - 2px) auto auto calc(50% - 9px);
+  width:18px;height:4px;border-radius:3px;background:var(--ui-paper);transform:rotate(45deg);
+}
+#overlay .misc-close>span::after{transform:rotate(-45deg)}
+#overlay .misc-close:active>span{transform:translateY(3px);box-shadow:0 2px var(--ui-ink)}
+#overlay .misc-close:focus-visible{outline:3px solid var(--ui-ink);outline-offset:-2px;border-radius:50%}
+
+#overlay:is(.misc-settings,.legal,.delete-data) :is(.ui2-scroll,.ui2-actions) .wide,
+#overlay.legal :is(.legal-tabs,.legal-text) button,
+#overlay.gift :is(#giftFree,#giftAd,#dailyRetry),
+#overlay.gold-offer :is(#goldAd,#offerBuy),#overlay.dozor :is(#dozorClaim,#dozorQuick,#dozorRetry),
+#overlay.energy :is(#energyBattle,#energyAd),#overlay.confirm-run #newRunYes,
+#overlay.misc-unlock #sioUnlockClaim,
+#overlay.season :is(#passAll,#passBuy,#passCarry,.pass-claim,.pass-dialog-open),
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-take{
+  color:var(--ui-text);background:var(--ui-deep);border:var(--misc-outline);
+  border-radius:var(--misc-radius);box-shadow:var(--misc-raised);text-shadow:none;
+}
+#overlay:is(.misc-settings,.legal,.delete-data,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock) button:not(.misc-close):active:not(:disabled),
+#overlay.season :is(#passAll,#passBuy,#passCarry,.pass-claim,.pass-dialog-open):active:not(:disabled),
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt:active .reward-take{
+  transform:translateY(3px);box-shadow:0 2px var(--ui-ink);
+}
+#overlay.gift :is(#giftFree,#giftAd):not(:disabled),
+#overlay.gold-offer #goldAd:not(:disabled),
+#overlay.gold-offer .gold-offer-panel:not(:has(#goldAd:not(:disabled))) #offerBuy:not(:disabled),
+#overlay.dozor #dozorClaim:not(:disabled),#overlay.energy :is(#energyBattle,#energyAd).primary:not(:disabled),
+#overlay.confirm-run #newRunYes,#overlay.misc-unlock #sioUnlockClaim,
+#overlay.season :is(#passAll,.pass-dialog-open):not(:disabled),
+#overlay.season #dailyList:not(:has(#passAll)) [data-pass]:not(:disabled),
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-take{
+  min-height:52px;background:var(--ui-ochre);color:var(--ui-ink);font-weight:800;filter:none;
+}
+#overlay.gift :is(#giftFree,#giftAd):not(:disabled) :is(b,small,i),
+#overlay.energy #energyAd:not(:disabled).primary :is(b,small,i),
+#overlay.gold-offer #goldAd:not(:disabled) :is(b,small,i,.support-dots){color:var(--ui-ink)}
+#overlay:is(.gift,.gold-offer,.dozor,.energy,.season) :is(#giftFree,#giftAd,#goldAd,#offerBuy,#dozorClaim,#dozorQuick,#energyAd,#passAll,#passBuy,.pass-claim):disabled{
+  color:var(--ui-muted);background:var(--ui-disabled);opacity:1;filter:none;
+}
+#overlay:is(.gold-offer,.dozor,.energy) :is(#goldAd,#dozorQuick,#energyAd):disabled :is(b,small,i,.support-dots,.dozor-prize){color:var(--ui-muted);opacity:1}
+#overlay:is(.misc-settings,.legal,.delete-data) .ui2-actions{
+  border-color:var(--ui-ink);padding-top:10px;padding-bottom:5px;
+}
+#overlay.misc-settings .settings-panel .ui2-scroll{padding:0 3px 9px}
+#overlay.misc-settings .settings-panel .wide{margin:4px 0;min-height:44px}
+#overlay.misc-settings .settings-panel :is(.book-badge,.build-id,h3,.foot){color:var(--ui-ink)}
+#overlay.misc-settings .settings-panel button[aria-pressed=true]{background:var(--ui-pine);color:var(--ui-text);outline:2px solid var(--ui-ochre);outline-offset:-5px}
+#overlay.misc-settings .settings-panel :is(#deleteMyData,#resetProgress),#overlay.delete-data #deleteDataConfirm{
+  border-color:var(--ui-ink);color:var(--ui-low-health);
+}
+#overlay.delete-data .delete-data-panel .ui2-actions{grid-template-columns:1.15fr 1fr;align-items:stretch}
+#overlay.delete-data .delete-data-panel:has(.delete-data-final){inset-block-start:-16px}
+#overlay.delete-data .delete-data-panel .ui2-actions.delete-data-final{grid-template-columns:1fr 1.15fr}
+#overlay.delete-data #deleteDataCancel{min-height:70px;background:var(--ui-pine);font-weight:800}
+#overlay.delete-data .delete-data-panel .ui2-scroll{padding:10px}
+#overlay.delete-data .delete-data-panel .save-warning{color:var(--ui-low-health)}
+#overlay.legal .legal-text{padding:4px 12px}
+#overlay.legal .legal-text :is(h3,h4,h5){color:var(--ui-text)}
+
+#overlay:is(.legal,.delete-data,.season,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock)
+  :is(.legal-text,.delete-data-panel .ui2-scroll,.pass-head,.pass-cell,.pass-carry,.pass-buy,.pass-dialog-art,
+      #giftDay .gift-slot,.gift-crystals,.support-need,.support-buy,.dozor-stock,.energy-stock,.energy-goal,
+      .confirm-run-panel :is(.desc,.save-warning),.sio-unlock-purpose),
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-receipt-row{
+  color:var(--ui-text);background:var(--ui-pine);border:var(--misc-outline);
+  border-radius:var(--misc-radius);
+}
+#overlay.gift :is(.gift-panel .reward-balances,.gift-panel .reward-balances b,.gift-panel .reward-balances small),
+#overlay.gold-offer :is(.gold-offer-panel>.foot,.gold-offer-panel>.ad-note),
+#overlay.dozor .dozor-time,#overlay.energy :is(#energyStatus,#energyBonus),
+#overlay.misc-unlock .sio-unlock-panel .foot{color:var(--ui-ink)}
+#overlay.energy #energyPrice{color:var(--ui-text)}
+
+#overlay.season #dailyList{
+  background:var(--ui-paper);color:var(--ui-ink);border:var(--misc-outline);
+  border-radius:var(--misc-radius);padding:4px 6px 10px;scroll-padding:6px;
+}
+#overlay.season .pass-head{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;
+  padding:6px 8px;margin-bottom:4px;
+}
+#overlay.season .pass-head h3.misc-title{grid-column:1/-1;margin:0 auto!important;padding-block:2px;font-size:19px}
+#overlay.season .pass-head .daily-meter{
+  grid-column:1/-1;padding:0;flex-wrap:nowrap;font-size:13px;line-height:1.2;
+}
+#overlay.season .pass-head .ui-progress{grid-column:1/-1;margin:0;height:10px}
+#overlay.season .pass-head p{margin:0;font-size:12px;line-height:1.25}
+#overlay.season .pass-head p:last-child{text-align:right;max-width:140px}
+#overlay.season .pass-buy.pass-premium-offer{padding:4px 6px;margin-bottom:4px}
+#overlay.season .pass-premium-offer p{font-size:12px;line-height:1.2}
+#overlay.season .pass-premium-offer small{margin-top:2px;line-height:1.2}
+#overlay.season .pass-row{padding:2px 0}
+#overlay.season .pass-cell .pass-reward{min-height:44px}
+#overlay.season .pass-cols{
+  color:var(--ui-ink);border-top:2px solid var(--ui-ink);
+  font-family:var(--ui-title-font)!important;font-weight:800;
+}
+#overlay.season .pass-node{background:var(--ui-deep);color:var(--ui-text)}
+#overlay.season .pass-cell.ready{border-color:var(--ui-ochre)}
+#overlay.season :is(.pass-head p,.pass-carry small,.pass-buy small){color:var(--ui-text)}
+#overlay.season #passAll{margin:5px 0}
+#overlay.season .pass-buy{padding:8px}
+#overlay.season .pass-dialog{padding:12px 12px 17px;overflow:auto}
+#overlay.season .pass-dialog .pass-dialog-art{padding:8px}
+#overlay.season .pass-dialog .pass-dialog-price{color:var(--ui-ink);border-top:2px solid var(--ui-ink);padding-top:8px}
+#overlay.season .pass-dialog .pass-dialog-open{margin:2px 0 4px}
+
+#overlay.gift .gift-panel{height:min(100%,565px);align-self:center}
+#overlay.gift #giftDay{padding:2px 3px 9px}
+#overlay.gift #giftDay .day-shop-grid{gap:7px}
+#overlay.gift #giftDay .gift-slot{min-width:0;padding-inline:3px;gap:6px}
+#overlay.gift #giftDay .gift-slot .day-wait{white-space:normal;justify-content:center}
+#overlay.gift #giftDay :is(#giftFree,#giftAd){min-width:0;padding:4px 1px;font-size:13px;overflow-wrap:anywhere}
+#overlay.gift #giftDay .gift-crystals{padding:6px;margin-block:8px;color:var(--ui-text)}
+#overlay.gift .gift-panel .reward-balances{margin:0}
+#overlay.gift #giftDay .daily-relic{gap:4px;color:var(--ui-ink)}
+#overlay.gift #giftDay .daily-relic button{
+  flex:none;min-width:0;max-width:100%;margin:0;padding-inline:6px;white-space:normal;overflow-wrap:anywhere;
+}
+#overlay.gift #giftBack>.sio-unlock-finger{left:8px;rotate:90deg}
+#overlay.gold-offer .gold-offer-panel{padding-bottom:16px}
+#overlay.gold-offer .gold-offer-panel:has(.support-short){gap:8px}
+#overlay.gold-offer .gold-offer-panel:has(.support-short) .support-coins .shop-art{width:80px;height:80px}
+#overlay.gold-offer .support-need{padding:8px}
+#overlay.gold-offer .support-short{color:var(--ui-warning)}
+#overlay.gold-offer .support-enough{color:var(--ui-text)}
+#overlay.gold-offer .gold-offer-panel:has(.support-enough)>:is(.shop-ribbon,.support-buy,.foot){display:none}
+#overlay.gold-offer .gold-offer-panel .support-buy{padding-bottom:14px}
+#overlay.gold-offer .gold-offer-panel .shop-ribbon{align-self:center;margin:0}
+#overlay.dozor .dozor-amount b{color:var(--ui-text)}
+#overlay.dozor .dozor-track{border-color:var(--ui-ink)}
+#overlay.dozor .dozor-box{padding-bottom:5px}
+#overlay.dozor #dozorQuick .dozor-prize b{color:var(--ui-text)}
+#overlay.energy .energy-panel .energy-content{flex:none;overflow:visible;gap:8px}
+#overlay.energy .energy-stock strong{color:var(--ui-text)}
+#overlay.energy .energy-wallet{color:var(--ui-ink)}
+#overlay.energy .energy-actions .energy-row{justify-content:center}
+#overlay.energy #energyStatus:empty{display:none}
+#overlay.confirm-run .confirm-run-panel :is(.desc,.save-warning),#overlay.misc-unlock .sio-unlock-purpose{padding:10px;margin:0}
+#overlay.confirm-run #newRunYes,#overlay.misc-unlock #sioUnlockClaim{margin-bottom:5px;font-size:18px}
+#overlay.misc-unlock .sio-unlock-panel{display:grid;grid-template-columns:minmax(0,1fr) 48px}
+#overlay.misc-unlock .sio-unlock-panel>*{grid-column:1/-1}
+#overlay.misc-unlock .sio-unlock-panel h2{grid-column:1;grid-row:1;align-self:center}
+#overlay.misc-unlock .sio-unlock-panel .misc-close{grid-column:2;grid-row:1}
+#overlay.misc-unlock .sio-unlock-panel .foot:empty{display:none}
+#overlay:is(.gift,.season,.dozor) .feature-guide-action{outline:3px solid var(--ui-ochre);outline-offset:2px}
+#overlay:is(.gift,.season,.dozor) .feature-guide-action>.sio-unlock-finger{
+  background:var(--ui-paper);border:2px solid var(--ui-ink);border-radius:var(--misc-radius);
+  box-shadow:0 3px var(--ui-ink);padding:2px;pointer-events:none;
+}
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt{padding:14px;overflow:visible}
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt::before{content:none}
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt>strong{margin:0 auto 14px}
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-receipt-row{padding:7px}
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-receipt-row b{color:var(--ui-text);text-shadow:none}
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-receipt-row small{color:var(--ui-text)}
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-receipt-row .ui-icon{filter:none}
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-take{min-height:52px;margin-top:10px}
+#adToast.ui1{
+  bottom:max(24px,env(safe-area-inset-bottom));color:var(--ui-text);background:var(--ui-deep);
+  border:var(--misc-outline);border-radius:var(--misc-radius);box-shadow:var(--misc-raised);
+}
 </style><script data-build>window.MedvedevBuild=Object.freeze({player:true,dev:false});</script><script data-i18n="3497e4d5cfd0">
 // Built inline before the first UI: no request, SDK dependency or storage writes.
 (function(root){
@@ -3329,7 +3531,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies1-33c1de3c73762333.js?v=33c1de3c7376">
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies2-df5ce602b5d1fb57.js?v=df5ce602b5d1">
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies3-dfce195d22e3a690.js?v=dfce195d22e3">
-<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-0bbbbe3077f6fd0f.js?v=0bbbbe3077f6">
+<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-10942c83cda12260.js?v=10942c83cda1">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/rubik-a6fff2976ac8f347.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/symbols-f8be7793394613e1.woff2">
 <script data-site-preload>(function(){try{var e=localStorage;if(["medvedev-v06","medvedev-profile-backup-v2","medvedev-run-v1","medvedev-result-v1"].some((function(s){return e.getItem(s)})))return}catch(e){return}[["assets/allyfx1/eccab139fc470016.webp",""],["assets/animch2/49373f46e660551b.webp",""],["assets/animch2/999a42a33a45492c.webp",""],["assets/animch2/d17a8f81b1c8810b.webp",""],["assets/animch3/132b722254508dc5.webp",""],["assets/animch3/87372025abcc611d.webp",""],["assets/animch3/93a9b98b2eb06c24.webp",""],["assets/animch3/9540ceb2757906fb.webp",""],["assets/animch3/b0e7103d35354179.webp",""],["assets/animch3/f08d06b34aae365e.webp",""],["assets/bossfx1.webp",""],["assets/hound1/77294224e220f81b.webp",""],["assets/hound2/101a6986819af7aa.webp",""],["assets/knightfx1/2839a412b2f0bce7.webp",""],["assets/kuzya-portrait-art3/kuzya.webp",""],["assets/kuzya-sniper/107e52d17cfe6327.webp",""],["assets/kuzya-sniper/a922e36c47bc51b0.webp",""],["assets/kuzya-sniper/e2d4874e6021fdd5.webp",""],["assets/obsdash2/2839a412b2f0bce7.webp",""],["assets/props2/0b433928beb5b1f3.webp",""],["assets/props2/4dcccd33863d0082.webp",""],["assets/props2/67e2890410d73540.webp",""],["assets/props2/6926fa61f1fb38eb.webp",""],["assets/props2/847d5f96911e7b5b.webp",""],["assets/props2/8b2c74d72178bae8.webp",""],["assets/props2/d4d85b95efb742e5.webp",""],["assets/raider3/2b3b37d30c1fa683.webp",""],["assets/scare1/8fbc561ffac8a3be.webp",""],["assets/scare1/f5bbe8a060b01690.webp",""],["assets/shooter3/1c341dc435fa2383.webp",""],["assets/startup-webp/004bfd511ac9f194.webp",""],["assets/startup-webp/036984292c6b3174.webp",""],["assets/startup-webp/03a01d3ffd6fa8c0.webp",""],["assets/startup-webp/0656f7578d7e5cf8.webp",""],["assets/startup-webp/16dbbf7a8db19847.webp",""],["assets/startup-webp/16f8e1af134f84b5.webp",""],["assets/startup-webp/16fe38ebce9b3fbf.webp",""],["assets/startup-webp/173841df9a7271a3.webp",""],["assets/startup-webp/1b5c230bb09fc026.webp",""],["assets/startup-webp/1c899915a83d1a90.webp",""],["assets/startup-webp/1cab64860e64d501.webp",""],["assets/startup-webp/1ea05e933485b535.webp",""],["assets/startup-webp/2372ef2d5c794640.webp",""],["assets/startup-webp/254fefd4426e0e4d.webp",""],["assets/startup-webp/25844ef5d483a725.webp",""],["assets/startup-webp/25dfd00756f89d2a.webp",""],["assets/startup-webp/2c66ec26823189e7.webp",""],["assets/startup-webp/365ab993e0268e50.webp",""],["assets/startup-webp/40aff19a1b1b4c97.webp",""],["assets/startup-webp/4678beb8d5c14df0.webp",""],["assets/startup-webp/48b37bd122d05484.webp",""],["assets/startup-webp/4b3f4ff2f9a50087.webp",""],["assets/startup-webp/4b52eb958f063d30.webp",""],["assets/startup-webp/4d3a0ffdce8bb81a.webp",""],["assets/startup-webp/4dcc6d3ba2222131.webp",""],["assets/startup-webp/6345beac00e0f49f.webp",""],["assets/startup-webp/666724e712cc8000.webp",""],["assets/startup-webp/688870d77eb71d3b.webp",""],["assets/startup-webp/7201e378ae8e3058.webp",""],["assets/startup-webp/75f387255d1b6ea4.webp",""],["assets/startup-webp/770d00505fb21d6c.webp",""],["assets/startup-webp/7cad35581ed6dcb6.webp",""],["assets/startup-webp/7e0e67d5e9dec977.webp",""],["assets/startup-webp/82a258db58f578e3.webp",""],["assets/startup-webp/8520e6c97f0c956d.webp",""],["assets/startup-webp/87523704cc749968.webp",""],["assets/startup-webp/8b64cc12d9debecf.webp",""],["assets/startup-webp/9124ff6c21c70d7f.webp",""],["assets/startup-webp/9134470630d8fa38.webp",""],["assets/startup-webp/9473eed5e48e0ee0.webp",""],["assets/startup-webp/9a6dfb9f3df196d8.webp",""],["assets/startup-webp/9d3ed771a6c3356d.webp",""],["assets/startup-webp/abb50002e28367f9.webp",""],["assets/startup-webp/b4724af137cd6ca8.webp",""],["assets/startup-webp/b55b66feae576131.webp",""],["assets/startup-webp/b6d8fd146500fb0d.webp",""],["assets/startup-webp/b783b0bd744b1005.webp",""],["assets/startup-webp/bcf7fed41d82fda2.webp",""],["assets/startup-webp/bdd2dd3e0a0e8b00.webp",""],["assets/startup-webp/beae857f70c1ec96.webp",""],["assets/startup-webp/c6e6132cd0622ae5.webp",""],["assets/startup-webp/d0a7df30aed1bcf1.webp",""],["assets/startup-webp/d41b266b647952e5.webp",""],["assets/startup-webp/d967c4308bfdb999.webp",""],["assets/startup-webp/db2d94d160431fd7.webp",""],["assets/startup-webp/dbdea50dedefc1bf.webp",""],["assets/startup-webp/dd6ded243ad6c367.webp",""],["assets/startup-webp/e133b3aa2908c37a.webp",""],["assets/startup-webp/e50180f360670cec.webp",""],["assets/startup-webp/ef9ef96014a64cc1.webp",""],["assets/startup-webp/f22bd434146a1280.webp",""],["assets/startup-webp/f38d2abd855b1c79.webp",""],["assets/startup-webp/f4c83b8197aa0a69.webp",""],["assets/startup-webp/f9420f477ea34e31.webp",""],["assets/tank3/ba6cd01d15fdd6a9.webp",""],["assets/ui-icons/106c63573a6541d1.webp",""],["assets/ui-icons/12c2429d6ce6e45d.webp",""],["assets/ui-icons/13ea5da8c7d32424.webp",""],["assets/ui-icons/1d0ebdcf39f16c6a.webp",""],["assets/ui-icons/1f62168cec9f2627.webp",""],["assets/ui-icons/7a889a98c5465864.webp",""],["assets/ui-icons/958a6d9be5aaaf52.webp",""],["assets/ui-icons/da6ab20f781f53a7.webp",""],["assets/ui-icons/dd7795449ad30c62.webp",""],["assets/ui-icons/df54eb9d07975f35.webp",""],["assets/ui-icons/efb84de0c5080763.webp",""],["assets/ui-lock2/04b8729bb42886b3.webp",""],["assets/ukhfx1/3e5063e4ad9db3d3.webp",""]].forEach((function(e){var s=document.createElement("link");s.rel="preload";s.as="image";if(e[1])s.type=e[1];s.setAttribute("fetchpriority","low");s.href=e[0];document.head.appendChild(s)}))})();</script>
@@ -3361,7 +3563,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <script defer src="assets/startup-dependencies2-df5ce602b5d1fb57.js?v=df5ce602b5d1"></script>
 <script defer src="assets/world-v013.js?v=4e58eb25ca9c"></script>
 <script defer src="assets/startup-dependencies3-dfce195d22e3a690.js?v=dfce195d22e3"></script>
-<script defer src="assets/startup-game-0bbbbe3077f6fd0f.js?v=0bbbbe3077f6"></script>
+<script defer src="assets/startup-game-10942c83cda12260.js?v=10942c83cda1"></script>
 </template>
 <script data-startup-load>MedvedevBoot.load(document.getElementById('startupScripts'));</script>
 </body></html>
