@@ -2691,6 +2691,49 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 .battle-window .panel .exit-save-note{color:var(--ui-ink)}
 #overlay.battle-window .panel :is(.skill-card .choice,.trophy-card,.awakening-card):active{transform:translateY(2px)}
 
+/* Skill choices, roulette winnings and skill details. */
+#overlay.battle-window>.panel:is(.skill-panel,.technique-panel,.awakening-panel,.roulette-panel){
+  background:var(--ui-paper-hover);box-shadow:var(--battle-raised);
+}
+.battle-window .skill-panel .skill-card{
+  background:var(--ui-paper);color:var(--ui-ink);border-width:3px;
+}
+.battle-window .skill-panel .skill-card .choice:is(:hover,:focus-visible){background:var(--ui-paper-hover)}
+.battle-window .skill-panel .skill-card .choice,
+.battle-window .skill-panel .skill-card .choice :is(strong,.skill-gain,.skill-once,.combo-hint,.skill-method,.skill-rank),
+.battle-window .skill-panel .skill-type{color:var(--ui-ink)}
+.battle-window .skill-panel .skill-gain b{color:var(--ui-number)}
+.battle-window .skill-panel .skill-level .next{fill:var(--ui-ochre);stroke:var(--ui-number);filter:none}
+.battle-window .skill-panel .skill-card .skill-info{box-shadow:0 2px 0 var(--ui-ochre-shadow)}
+.battle-window .panel:is(.skill-panel,.technique-panel,.awakening-panel) :is(.trophy-card,.awakening-card,.cache-health-choice,.choice-note),
+.battle-window .panel .skill-detail,
+.battle-window .roulette-panel :is(.roulette-result,.roulette-health){
+  background:var(--ui-paper);color:var(--ui-ink);border:2px solid var(--ui-deep);
+  border-radius:var(--battle-radius);box-shadow:var(--battle-card);
+}
+.battle-window .panel:is(.skill-panel,.technique-panel,.awakening-panel) :is(.trophy-card-text :is(strong,span),.awakening-card :is(strong,span),.cache-health-choice span),
+.battle-window .roulette-panel .roulette-result small{color:var(--ui-ink)}
+.battle-window .panel:is(.skill-panel,.technique-panel) .trophy-card-text strong small{color:var(--ui-number)}
+.battle-window .panel .skill-detail{padding:12px}
+.battle-window .panel .skill-detail .detail-top h2{
+  padding:0;background:none;border:0;box-shadow:none;transform:none;
+}
+#overlay.battle-window>.skill-panel :is(#reroll,#skillInfoBack):enabled,
+#overlay.battle-window>.roulette-panel #cacheContinue:enabled{
+  background:linear-gradient(var(--ui-ochre-hover),var(--ui-ochre));color:var(--ui-ink);
+}
+#overlay.battle-window>.skill-panel #rerollAd:enabled{
+  min-height:48px;margin:0;padding-block:6px;
+  background:linear-gradient(#ffe49a,#e8ae40);color:var(--ui-ink);
+}
+#overlay.battle-window>.roulette-panel #rouletteAd #goldenTrophy{
+  min-height:44px;height:44px;
+}
+#overlay.battle-window>.skill-panel :is(#reroll,#rerollAd,#skillInfoBack):enabled:active,
+#overlay.battle-window>.roulette-panel #cacheContinue:enabled:active{
+  box-shadow:0 1px 0 var(--ui-shadow);
+}
+
 #topUI.ui1 #pause{
   color:var(--ui-ink);background:var(--ui-ochre);border-color:var(--ui-deep);box-shadow:none;
 }
@@ -3286,7 +3329,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies1-33c1de3c73762333.js?v=33c1de3c7376">
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies2-df5ce602b5d1fb57.js?v=df5ce602b5d1">
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies3-dfce195d22e3a690.js?v=dfce195d22e3">
-<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-bf428e1ef00d5198.js?v=bf428e1ef00d">
+<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-0bbbbe3077f6fd0f.js?v=0bbbbe3077f6">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/rubik-a6fff2976ac8f347.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/symbols-f8be7793394613e1.woff2">
 <script data-site-preload>(function(){try{var e=localStorage;if(["medvedev-v06","medvedev-profile-backup-v2","medvedev-run-v1","medvedev-result-v1"].some((function(s){return e.getItem(s)})))return}catch(e){return}[["assets/allyfx1/eccab139fc470016.webp",""],["assets/animch2/49373f46e660551b.webp",""],["assets/animch2/999a42a33a45492c.webp",""],["assets/animch2/d17a8f81b1c8810b.webp",""],["assets/animch3/132b722254508dc5.webp",""],["assets/animch3/87372025abcc611d.webp",""],["assets/animch3/93a9b98b2eb06c24.webp",""],["assets/animch3/9540ceb2757906fb.webp",""],["assets/animch3/b0e7103d35354179.webp",""],["assets/animch3/f08d06b34aae365e.webp",""],["assets/bossfx1.webp",""],["assets/hound1/77294224e220f81b.webp",""],["assets/hound2/101a6986819af7aa.webp",""],["assets/knightfx1/2839a412b2f0bce7.webp",""],["assets/kuzya-portrait-art3/kuzya.webp",""],["assets/kuzya-sniper/107e52d17cfe6327.webp",""],["assets/kuzya-sniper/a922e36c47bc51b0.webp",""],["assets/kuzya-sniper/e2d4874e6021fdd5.webp",""],["assets/obsdash2/2839a412b2f0bce7.webp",""],["assets/props2/0b433928beb5b1f3.webp",""],["assets/props2/4dcccd33863d0082.webp",""],["assets/props2/67e2890410d73540.webp",""],["assets/props2/6926fa61f1fb38eb.webp",""],["assets/props2/847d5f96911e7b5b.webp",""],["assets/props2/8b2c74d72178bae8.webp",""],["assets/props2/d4d85b95efb742e5.webp",""],["assets/raider3/2b3b37d30c1fa683.webp",""],["assets/scare1/8fbc561ffac8a3be.webp",""],["assets/scare1/f5bbe8a060b01690.webp",""],["assets/shooter3/1c341dc435fa2383.webp",""],["assets/startup-webp/004bfd511ac9f194.webp",""],["assets/startup-webp/036984292c6b3174.webp",""],["assets/startup-webp/03a01d3ffd6fa8c0.webp",""],["assets/startup-webp/0656f7578d7e5cf8.webp",""],["assets/startup-webp/16dbbf7a8db19847.webp",""],["assets/startup-webp/16f8e1af134f84b5.webp",""],["assets/startup-webp/16fe38ebce9b3fbf.webp",""],["assets/startup-webp/173841df9a7271a3.webp",""],["assets/startup-webp/1b5c230bb09fc026.webp",""],["assets/startup-webp/1c899915a83d1a90.webp",""],["assets/startup-webp/1cab64860e64d501.webp",""],["assets/startup-webp/1ea05e933485b535.webp",""],["assets/startup-webp/2372ef2d5c794640.webp",""],["assets/startup-webp/254fefd4426e0e4d.webp",""],["assets/startup-webp/25844ef5d483a725.webp",""],["assets/startup-webp/25dfd00756f89d2a.webp",""],["assets/startup-webp/2c66ec26823189e7.webp",""],["assets/startup-webp/365ab993e0268e50.webp",""],["assets/startup-webp/40aff19a1b1b4c97.webp",""],["assets/startup-webp/4678beb8d5c14df0.webp",""],["assets/startup-webp/48b37bd122d05484.webp",""],["assets/startup-webp/4b3f4ff2f9a50087.webp",""],["assets/startup-webp/4b52eb958f063d30.webp",""],["assets/startup-webp/4d3a0ffdce8bb81a.webp",""],["assets/startup-webp/4dcc6d3ba2222131.webp",""],["assets/startup-webp/6345beac00e0f49f.webp",""],["assets/startup-webp/666724e712cc8000.webp",""],["assets/startup-webp/688870d77eb71d3b.webp",""],["assets/startup-webp/7201e378ae8e3058.webp",""],["assets/startup-webp/75f387255d1b6ea4.webp",""],["assets/startup-webp/770d00505fb21d6c.webp",""],["assets/startup-webp/7cad35581ed6dcb6.webp",""],["assets/startup-webp/7e0e67d5e9dec977.webp",""],["assets/startup-webp/82a258db58f578e3.webp",""],["assets/startup-webp/8520e6c97f0c956d.webp",""],["assets/startup-webp/87523704cc749968.webp",""],["assets/startup-webp/8b64cc12d9debecf.webp",""],["assets/startup-webp/9124ff6c21c70d7f.webp",""],["assets/startup-webp/9134470630d8fa38.webp",""],["assets/startup-webp/9473eed5e48e0ee0.webp",""],["assets/startup-webp/9a6dfb9f3df196d8.webp",""],["assets/startup-webp/9d3ed771a6c3356d.webp",""],["assets/startup-webp/abb50002e28367f9.webp",""],["assets/startup-webp/b4724af137cd6ca8.webp",""],["assets/startup-webp/b55b66feae576131.webp",""],["assets/startup-webp/b6d8fd146500fb0d.webp",""],["assets/startup-webp/b783b0bd744b1005.webp",""],["assets/startup-webp/bcf7fed41d82fda2.webp",""],["assets/startup-webp/bdd2dd3e0a0e8b00.webp",""],["assets/startup-webp/beae857f70c1ec96.webp",""],["assets/startup-webp/c6e6132cd0622ae5.webp",""],["assets/startup-webp/d0a7df30aed1bcf1.webp",""],["assets/startup-webp/d41b266b647952e5.webp",""],["assets/startup-webp/d967c4308bfdb999.webp",""],["assets/startup-webp/db2d94d160431fd7.webp",""],["assets/startup-webp/dbdea50dedefc1bf.webp",""],["assets/startup-webp/dd6ded243ad6c367.webp",""],["assets/startup-webp/e133b3aa2908c37a.webp",""],["assets/startup-webp/e50180f360670cec.webp",""],["assets/startup-webp/ef9ef96014a64cc1.webp",""],["assets/startup-webp/f22bd434146a1280.webp",""],["assets/startup-webp/f38d2abd855b1c79.webp",""],["assets/startup-webp/f4c83b8197aa0a69.webp",""],["assets/startup-webp/f9420f477ea34e31.webp",""],["assets/tank3/ba6cd01d15fdd6a9.webp",""],["assets/ui-icons/106c63573a6541d1.webp",""],["assets/ui-icons/12c2429d6ce6e45d.webp",""],["assets/ui-icons/13ea5da8c7d32424.webp",""],["assets/ui-icons/1d0ebdcf39f16c6a.webp",""],["assets/ui-icons/1f62168cec9f2627.webp",""],["assets/ui-icons/7a889a98c5465864.webp",""],["assets/ui-icons/958a6d9be5aaaf52.webp",""],["assets/ui-icons/da6ab20f781f53a7.webp",""],["assets/ui-icons/dd7795449ad30c62.webp",""],["assets/ui-icons/df54eb9d07975f35.webp",""],["assets/ui-icons/efb84de0c5080763.webp",""],["assets/ui-lock2/04b8729bb42886b3.webp",""],["assets/ukhfx1/3e5063e4ad9db3d3.webp",""]].forEach((function(e){var s=document.createElement("link");s.rel="preload";s.as="image";if(e[1])s.type=e[1];s.setAttribute("fetchpriority","low");s.href=e[0];document.head.appendChild(s)}))})();</script>
@@ -3318,7 +3361,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <script defer src="assets/startup-dependencies2-df5ce602b5d1fb57.js?v=df5ce602b5d1"></script>
 <script defer src="assets/world-v013.js?v=4e58eb25ca9c"></script>
 <script defer src="assets/startup-dependencies3-dfce195d22e3a690.js?v=dfce195d22e3"></script>
-<script defer src="assets/startup-game-bf428e1ef00d5198.js?v=bf428e1ef00d"></script>
+<script defer src="assets/startup-game-0bbbbe3077f6fd0f.js?v=0bbbbe3077f6"></script>
 </template>
 <script data-startup-load>MedvedevBoot.load(document.getElementById('startupScripts'));</script>
 </body></html>
