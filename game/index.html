@@ -1937,7 +1937,7 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 .energy-debit .outside-energy{width:56px;height:48px;flex-direction:column;gap:3px;translate:-50% -50%;font:700 14px/1 var(--ui-body-font)}
 .energy-debit-amount{width:48px;height:26px;gap:2px;translate:-50% -50%;color:#f4c64e;font:700 16px/1 var(--ui-body-font);box-shadow:0 2px 6px #080f0b80}
 .energy-debit .ui-icon{width:20px;height:20px;margin:0}.energy-debit-amount .ui-icon{width:16px;height:16px}
-.ui2 .menu-panel{--menu-radius:14px;--menu-outline:var(--ui-deep);--menu-depth:inset 0 2px #ffffff26,0 3px var(--ui-shadow);--menu-gold:#ffe193;--menu-gold-low:#efb64b}
+.ui2 .menu-panel{--menu-radius:var(--frame-radius);--menu-outline:#172721;--menu-depth:inset 0 2px #ffffff26,0 3px var(--ui-shadow);--menu-gold:#ffe193;--menu-gold-low:#efb64b}
 .ui2 .menu-panel .menu-scene{flex:1 1 0;min-height:0}
 .ui2 .menu-col{position:absolute;top:0;z-index:1;display:flex;flex-direction:column;gap:5px;width:56px}.ui2 .menu-col-left{left:0}.ui2 .menu-col-right{right:0}
 .ui2 .menu-panel .menu-col .menu-icon-btn{position:relative;display:flex;flex:none;flex-flow:column nowrap;align-items:center;justify-content:center;gap:0;width:56px;height:56px;box-sizing:border-box;min-width:0;min-height:0;max-width:none;margin:0;padding:0;background:var(--ui-pine);border:3px solid var(--menu-outline);border-radius:var(--menu-radius);box-shadow:var(--menu-depth);color:var(--ui-text);-webkit-tap-highlight-color:transparent}
@@ -1967,7 +1967,7 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 @container game (max-width:370px){.ui2 .menu-panel .menu-chapter .chapter-thumb{width:64px;height:45px}.ui2 .menu-panel .menu-best-title{font-size:14px;line-height:1.1}.ui2 .menu-panel:has(.chapter-chest) .menu-selection{padding-left:8px;padding-right:8px}}
 .ui2 .menu-chapter[data-current-chapter="estate-3"] .chapter-thumb img{filter:brightness(1.5) contrast(1.4)}.ui2 .menu-chapter[data-current-chapter="estate-3"] .menu-goal-boss{filter:drop-shadow(1px 0 0 var(--ui-paper)) drop-shadow(-1px 0 0 var(--ui-paper)) drop-shadow(0 1px 0 var(--ui-paper)) drop-shadow(0 -1px 0 var(--ui-paper))}
 .ui2 .menu-panel .outside-header #menuSettings{border:2px solid var(--menu-outline);border-radius:var(--menu-radius);box-shadow:var(--menu-depth)}
-.ui2 .menu-panel .menu-selection{border:3px solid var(--menu-outline);border-radius:var(--menu-radius);background:var(--ui-pine);box-shadow:var(--menu-depth)}
+.ui2 .menu-panel .menu-selection{border:var(--frame-outline);border-radius:var(--menu-radius);background:var(--ui-pine);box-shadow:var(--frame-shadow)}
 .ui2 .menu-selection .menu-chapter-control{position:static;translate:none;grid-column:1/-1;grid-template-columns:48px minmax(0,1fr) 48px;gap:4px}
 .ui2 .menu-selection .menu-chapter-control button{border:2px solid var(--menu-outline);border-radius:var(--menu-radius);background:var(--ui-deep);box-shadow:inset 0 1px var(--ui-edge);color:var(--ui-text)}
 .ui2 .menu-selection .menu-chapter-control button[aria-disabled="true"]{background:var(--ui-disabled);color:var(--ui-muted);opacity:1}
@@ -1991,7 +1991,7 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 .ui2 .menu-panel #strongStart .rewarded-status:empty{display:none}
 #overlay .menu-panel #strongStart.ad-free{padding-right:100px}
 .ui2 .menu-panel .menu-nav{align-items:end;gap:3px;min-height:72px;padding:0 0 3px;background:var(--ui-deep);border-top:2px solid var(--ui-edge);box-shadow:0 -3px 9px #080f0b55}
-.ui2 .menu-panel .menu-nav button{justify-content:center;gap:1px;height:65px;min-height:0;margin:0;padding:1px 0;border:2px solid var(--menu-outline);border-radius:var(--menu-radius);background:var(--ui-pine);box-shadow:var(--menu-depth);color:var(--ui-text)}
+.ui2 .menu-panel .menu-nav button{justify-content:center;gap:1px;height:65px;min-height:0;margin:0;padding:1px 0;border:var(--frame-outline);border-radius:var(--menu-radius);background:var(--ui-pine);box-shadow:var(--menu-depth);color:var(--ui-text)}
 .ui2 .menu-panel .menu-nav .ui-art{width:30px;height:30px;flex:none}
 .ui2 .menu-panel .menu-nav b{min-height:0;font:700 12px/14px var(--ui-body-font);white-space:nowrap}
 .ui2 .menu-panel .menu-nav button[aria-current="page"]{height:67px;background:var(--ui-paper);color:var(--ui-ink);box-shadow:inset 0 2px #fff,0 3px var(--ui-ochre-shadow)}
@@ -2005,7 +2005,7 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
  #overlay.ui2.menu{padding-bottom:4px}
  .ui2 .menu-panel:has(.outside-header){gap:2px}
  .ui2 .menu-panel:has(.chapter-chest) .menu-launch{gap:2px}
- .ui2 .menu-panel:has(.chapter-chest) .menu-selection{row-gap:0;padding-block:1px;border-width:2px}
+ .ui2 .menu-panel:has(.chapter-chest) .menu-selection{row-gap:0;padding-block:1px}
  .ui2 .menu-panel:has(.chapter-chest) .menu-nav{min-height:68px;padding:0 0 2px}
  .ui2 .menu-panel .menu-nav button{height:61px}
  .ui2 .menu-panel .menu-nav button[aria-current="page"]{height:64px}
@@ -2407,16 +2407,25 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 #game[data-mobile-battle-hud=true] #overlay .slot-cell{width:26px;height:26px}
 #game[data-mobile-battle-hud=true] #overlay .slot-cell .skill-picture{width:24px;height:24px}
 #game[data-mobile-battle-hud=true] #overlay :is(.pause-detail,.build-skill)>summary{min-height:48px;align-content:center}
+/* Shared window frames, based on the shop. Keep the live HUD's compact controls separate. */
+:root{
+  --frame-radius:14px;--frame-outline:3px solid #172721;--frame-depth:5px;
+  --frame-raised:inset 0 2px 0 #ffffff40,0 var(--frame-depth) 0 #080f0b;
+  --frame-shadow:var(--frame-raised),0 10px 18px #0008;
+  --frame-slant:rotate(-2deg);
+  --frame-close-hit:48px;--frame-close-face:40px;
+  --frame-close-right:-4px;--frame-close-top:8px;
+}
 /* UILAVKA1: the shop's frame, cards and controls share the same outline and depth. */
 #overlay #shopScreen{
-  --shop-radius:14px;--shop-outline:3px solid var(--ui-deep);--shop-depth:5px;
-  --shop-raised:inset 0 2px 0 #ffffff40,0 var(--shop-depth) 0 var(--ui-shadow);
+  --shop-radius:var(--frame-radius);--shop-outline:var(--frame-outline);
+  --shop-depth:var(--frame-depth);--shop-raised:var(--frame-raised);
   position:relative;isolation:isolate;overflow:visible;color:var(--ui-ink);
 }
 #shopScreen::before{
   content:'';position:absolute;inset:87px -4px -4px;z-index:-1;
   background:var(--ui-paper);border:var(--shop-outline);border-radius:var(--shop-radius);
-  box-shadow:var(--shop-raised),0 10px 18px #0008;
+  box-shadow:var(--frame-shadow);
 }
 #overlay #shopScreen .shop-header{
   position:relative;display:flex;flex-direction:column;align-items:center;
@@ -2426,7 +2435,7 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
   display:grid;place-items:center;min-height:48px;margin:0;padding:0 24px;
   font:800 26px/1 var(--ui-title-font);color:var(--ui-ink);text-shadow:none;
   background:var(--ui-ochre);border:var(--shop-outline);border-radius:var(--shop-radius);
-  box-shadow:var(--shop-raised);transform:rotate(-2deg);
+  box-shadow:var(--shop-raised);transform:var(--frame-slant);
 }
 #overlay #shopScreen .shop-ribbon{
   margin:8px 0 0;padding:2px 10px;font:600 13px/1.2 var(--ui-body-font);
@@ -2434,21 +2443,18 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
   border-radius:var(--shop-radius);text-shadow:none;
 }
 #overlay #shopBack{
-  position:absolute;right:-4px;top:8px;z-index:1;display:grid;place-items:center;
-  box-sizing:border-box;width:48px;height:48px;min-width:48px;min-height:48px;
+  position:absolute;right:var(--frame-close-right);top:var(--frame-close-top);z-index:1;display:grid;place-items:center;
+  box-sizing:border-box;width:var(--frame-close-hit);height:var(--frame-close-hit);min-width:var(--frame-close-hit);min-height:var(--frame-close-hit);
   padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;transform:none;filter:none;
 }
 #overlay #shopBack[hidden]{display:none}
-#shopBack>span{
-  display:block;position:relative;box-sizing:border-box;width:40px;height:40px;
-  border:var(--shop-outline);border-radius:50%;background:var(--ui-danger);
-  box-shadow:var(--shop-raised);pointer-events:none;
-}
-#shopBack>span::before,#shopBack>span::after{
+
+:is(#shopBack>span,.progress-close-mark,.misc-close>span)::before,
+:is(#shopBack>span,.progress-close-mark,.misc-close>span)::after{
   content:'';position:absolute;inset:calc(50% - 2px) auto auto calc(50% - 9px);
   width:18px;height:4px;border-radius:2px;background:var(--ui-paper);transform:rotate(45deg);
 }
-#shopBack>span::after{transform:rotate(-45deg)}
+:is(#shopBack>span,.progress-close-mark,.misc-close>span)::after{transform:rotate(-45deg)}
 #overlay #shopBack:active>span,#shopScreen .rod-box-odds>summary:active>span{
   transform:translateY(calc(var(--shop-depth) - 1px));
   box-shadow:0 1px 0 var(--ui-shadow);
@@ -2620,35 +2626,42 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 }
 /* UISCR1: battle windows use the shop's palette and relief. HUD accents keep their original boxes. */
 .battle-window{
-  --battle-radius:14px;--battle-outline:3px solid var(--ui-deep);
+  --battle-radius:var(--frame-radius);--battle-outline:var(--frame-outline);
   --battle-raised:0 5px 0 var(--ui-shadow);--battle-card:0 3px 0 var(--ui-shadow);
 }
 #overlay.battle-window>.panel{
   box-sizing:border-box;width:100%;max-width:520px;max-height:100%;padding:12px;
   background:var(--ui-paper);color:var(--ui-ink);border:var(--battle-outline);
-  border-radius:var(--battle-radius);box-shadow:var(--battle-raised),0 10px 18px color-mix(in srgb,var(--ui-shadow) 55%,transparent);text-shadow:none;
+  border-radius:var(--battle-radius);box-shadow:var(--frame-shadow);text-shadow:none;
 }
 #overlay.battle-window>.skill-panel{gap:8px;padding-inline:0}
 #game[data-mobile-battle-hud=true] #overlay.battle-window.ui4 .skill-card .choice{gap:8px;padding-right:48px}
 #overlay.battle-window.ui4{padding-top:clamp(56px,11cqh,84px)}
-#overlay.battle-window:has(.skill-detail){align-items:center}
-.battle-window .skill-detail{padding:0;border:0;box-shadow:none;background:none}
-.battle-window .panel .skill-detail .detail-top{margin-bottom:6px}
-.battle-window .panel .skill-detail :is(.desc,.foot){margin-block:5px;line-height:1.28}
-#overlay.battle-window:has(.skill-detail)>#screenClose{
-  color:var(--ui-paper);background:var(--ui-danger);border:var(--battle-outline);
-  border-radius:50%;box-shadow:var(--battle-raised);
+#overlay.battle-window:has(.skill-detail):has(>#screenClose)[style*="display: flex"]{
+  display:grid!important;grid-template-columns:minmax(0,520px);justify-content:center;align-content:center;
 }
+#overlay.battle-window:has(.skill-detail)>:is(.panel,#screenClose){grid-area:1/1}
+#overlay.battle-window:has(.skill-detail)>#screenClose{
+  position:relative;inset:auto;
+  align-self:start;justify-self:end;margin:var(--frame-close-top) var(--frame-close-right) 0 0;
+}
+.battle-window .skill-detail{padding:0;border:0;box-shadow:none;background:none}
+.battle-window .panel .skill-detail .detail-top{margin-bottom:6px;padding-right:var(--frame-close-hit)}
+.battle-window .panel .skill-detail :is(.desc,.foot){margin-block:5px;line-height:1.28}
+
 .battle-window .panel :is(.desc,.foot,.subtitle,.detail-top,.level-hint,.roulette-tier-label,.roulette-status,.cache-receipt-loot b,.cache-receipt-health),
 .battle-window .panel .ui2-scroll>h3,.battle-window .panel .ui2-scroll summary{
   color:var(--ui-ink);text-shadow:none;
 }
-.battle-window .panel .subtitle,.battle-window .panel .ui2-scroll>h3,.battle-window .panel .pause-detail>summary{border-bottom:2px solid var(--ui-ochre-shadow)}
 .battle-window .panel :is(.choice-ribbon,.choice-heading h2,.detail-top h2,.ui2-heading h2),#overlay.battle-window>.panel>h2{
   width:fit-content;max-width:100%;box-sizing:border-box;
   margin:2px auto 8px;padding:7px 14px;color:var(--ui-ink);background:var(--ui-ochre);
   border:var(--battle-outline);border-radius:var(--battle-radius);box-shadow:var(--battle-raised);
-  font:800 23px/1.1 var(--ui-title-font);text-shadow:none;transform:rotate(-2deg);
+  font:800 23px/1.1 var(--ui-title-font);text-shadow:none;transform:none;
+}
+.battle-window .panel:is(.roulette-panel,.cache-receipt-panel) :is(.choice-ribbon,.choice-heading h2),
+#overlay.battle-window>.awakening-panel>h2{
+  transform:var(--frame-slant);
 }
 .battle-window .panel .choice-ribbon h2{margin:0;padding:0;background:none;border:0;box-shadow:none;transform:none;color:inherit;font:inherit;text-shadow:none}
 .battle-window .choice-ribbon::before,.battle-window .choice-ribbon::after{content:none}
@@ -2660,8 +2673,7 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
   border-radius:var(--battle-radius);box-shadow:var(--battle-card);text-shadow:none;
 }
 .battle-window .panel :is(.choice-note,.exit-save-warning){padding:5px 8px}
-.battle-window .panel .pause-status,.battle-window .panel .pause-item{border:2px solid var(--ui-deep)}
-.battle-window .panel .awakening-card{border:2px solid var(--ui-deep)}
+.battle-window .panel :is(.pause-status,.pause-item,.trophy-card){border:var(--frame-outline)}
 .battle-window .panel .awakening-card :is(strong,span){color:var(--ui-text);text-shadow:none}
 .battle-window .panel .awakening-card .awakening-take{background:var(--ui-ochre);color:var(--ui-ink);border:2px solid var(--ui-deep);border-radius:var(--battle-radius);box-shadow:var(--battle-card)}
 .battle-window .panel[data-tier] .roulette-tier{opacity:1;background:var(--ui-pine);color:var(--ui-text);border:2px solid var(--ui-deep);border-radius:var(--battle-radius)}
@@ -2701,11 +2713,12 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 
 /* Skill choices, roulette winnings and skill details. */
 #overlay.battle-window>.panel:is(.skill-panel,.technique-panel,.awakening-panel,.roulette-panel){
-  background:var(--ui-paper-hover);box-shadow:var(--battle-raised);
+  background:var(--ui-paper-hover);
 }
 .battle-window .skill-panel .skill-card{
   background:var(--ui-paper);color:var(--ui-ink);border-width:3px;
 }
+.battle-window .technique-panel .skill-card{border:var(--frame-outline)}
 .battle-window .skill-panel .skill-card .choice:is(:hover,:focus-visible){background:var(--ui-paper-hover)}
 .battle-window .skill-panel .skill-card .choice,
 .battle-window .skill-panel .skill-card .choice :is(strong,.skill-gain,.skill-once,.combo-hint,.skill-method,.skill-rank),
@@ -2716,8 +2729,15 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 .battle-window .panel:is(.skill-panel,.technique-panel,.awakening-panel) :is(.trophy-card,.awakening-card,.cache-health-choice,.choice-note),
 .battle-window .panel .skill-detail,
 .battle-window .roulette-panel :is(.roulette-result,.roulette-health){
-  background:var(--ui-paper);color:var(--ui-ink);border:2px solid var(--ui-deep);
+  background:var(--ui-paper);color:var(--ui-ink);border:var(--frame-outline);
   border-radius:var(--battle-radius);box-shadow:var(--battle-card);
+}
+@container game (max-height:650px){
+  .battle-window .technique-panel .choice-heading>.choice-note{
+    padding:0 8px;border:0;background:none;box-shadow:none;
+  }
+  .battle-window .technique-panel .skill-card{margin-block:4px;padding-block:5px}
+  .battle-window .technique-panel .golden-footer{margin-top:6px}
 }
 .battle-window .panel:is(.skill-panel,.technique-panel,.awakening-panel) :is(.trophy-card-text :is(strong,span),.awakening-card :is(strong,span),.cache-health-choice span),
 .battle-window .roulette-panel .roulette-result small{color:var(--ui-ink)}
@@ -2726,13 +2746,11 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 .battle-window .panel .skill-detail .detail-top h2{
   padding:0;background:none;border:0;box-shadow:none;transform:none;
 }
-#overlay.battle-window>.skill-panel :is(#reroll,#skillInfoBack):enabled,
 #overlay.battle-window>.roulette-panel #cacheContinue:enabled{
   background:linear-gradient(var(--ui-ochre-hover),var(--ui-ochre));color:var(--ui-ink);
 }
 #overlay.battle-window>.skill-panel #rerollAd:enabled{
   min-height:48px;margin:0;padding-block:6px;
-  background:linear-gradient(#ffe49a,#e8ae40);color:var(--ui-ink);
 }
 #overlay.battle-window>.roulette-panel #rouletteAd #goldenTrophy{
   min-height:44px;height:44px;
@@ -2781,11 +2799,19 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 }
 #topUI.ui1 #objectiveFill{background:#a8c3a7}
 #topUI.ui1 #chapterObjective[data-hud2-route=true]:not([data-goal1-urgent=true]) :is(#objectiveClockLabel,#objectiveClock){color:var(--ui-text)}
-#hud2GoalCue,#hud2BossWarning .hud2-card{
+#hud2GoalCue{
   background:var(--battle-plate);border:1px solid var(--battle-rim);border-radius:var(--battle-radius);
   box-shadow:0 2px 0 var(--battle-edge);
 }
-#hud2BossWarning .hud2-card,#bossTimer{border-color:#cba761}
+#hud2BossWarning .hud2-card{
+  isolation:isolate;background:none;border:0;box-shadow:none;
+}
+#hud2BossWarning .hud2-card::before{
+  content:'';position:absolute;inset:0;z-index:-1;
+  background:var(--battle-plate);border:var(--frame-outline);border-radius:var(--frame-radius);
+  box-shadow:var(--frame-shadow);transform:var(--frame-slant);
+}
+#bossTimer{border-color:#cba761}
 #bossTimer{background:var(--battle-plate);color:var(--ui-text);font-size:14px;box-shadow:0 2px 0 var(--battle-edge)}
 .hud2-clock{border-color:var(--battle-rim)}
 #game #buffs .battle-skill{
@@ -2820,7 +2846,7 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
 #overlay .progress-screen #relicLocked,
 #overlay .progress-confirm #clanChange {
   background:var(--ui-paper);color:var(--ui-ink);
-  border:3px solid var(--ui-deep);border-radius:14px;box-shadow:0 5px var(--ui-shadow);
+  border:var(--frame-outline);border-radius:var(--frame-radius);box-shadow:var(--frame-shadow);
 }
 #overlay.ui1 .panel.progress-screen {gap:8px;padding:10px 10px 12px}
 #overlay .progress-heading {
@@ -2837,27 +2863,18 @@ img.ui-icon,.ui1 img.ui-icon{display:inline-block;object-fit:contain;vertical-al
   position:relative;display:inline-block;margin:3px auto 5px;padding:5px 9px;
   font:800 25px/1.02 var(--ui-title-font);text-align:center;text-shadow:none;
   color:var(--ui-ink);background:var(--ui-ochre);
-  border:3px solid var(--ui-deep);border-radius:8px;box-shadow:0 3px var(--ui-ochre-shadow);
-  transform:rotate(-2deg);
+  border:var(--frame-outline);border-radius:var(--frame-radius);box-shadow:var(--frame-raised);
+  transform:none;
 }
 #overlay .progress-heading .subtitle {
   margin:0;color:var(--ui-number);font:600 11px/1.25 var(--ui-body-font);
 }
 #overlay.season .progress-heading .subtitle {color:var(--ui-muted)}
 #overlay .progress-heading button.progress-close {
-  position:absolute;right:0;top:0;display:grid;place-items:center;
-  width:48px;height:48px;min-width:48px;min-height:48px;margin:0;padding:0;
+  position:absolute;right:var(--frame-close-right);top:var(--frame-close-top);display:grid;place-items:center;
+  width:var(--frame-close-hit);height:var(--frame-close-hit);min-width:var(--frame-close-hit);min-height:var(--frame-close-hit);margin:0;padding:0;
   background:none;border:0;box-shadow:none;border-radius:50%;transform:none;touch-action:manipulation;
 }
-#overlay .progress-close-mark {
-  position:relative;width:40px;height:40px;box-sizing:border-box;display:block;
-  background:var(--ui-danger);border:3px solid var(--ui-deep);border-radius:50%;box-shadow:0 4px var(--ui-shadow);
-}
-#overlay .progress-close-mark::before,#overlay .progress-close-mark::after {
-  content:'';position:absolute;top:15px;left:8px;width:18px;height:4px;border-radius:2px;
-  background:var(--ui-paper);transform:rotate(45deg);
-}
-#overlay .progress-close-mark::after {transform:rotate(-45deg)}
 #overlay .progress-close:active .progress-close-mark {transform:translateY(4px);box-shadow:none}
 
 body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-map,.progress-confirm)) .devpanel-button {display:none}
@@ -2867,7 +2884,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #overlay .progress-screen #relicLocked .relic-locked-source,
 #overlay .progress-confirm #clanChange .clan-change {
   background:var(--ui-pine);color:var(--ui-text);
-  border:3px solid var(--ui-deep);border-radius:14px;box-shadow:0 4px var(--ui-shadow);text-shadow:none;
+  border:var(--frame-outline);border-radius:var(--frame-radius);box-shadow:0 4px var(--ui-shadow);text-shadow:none;
 }
 #overlay .progress-screen :is(.chapter-pack,.chapter-brief,.campaign-more,.relic-detail-card,.login-strip,.daily-gifts) {
   margin-bottom:9px;
@@ -2989,17 +3006,17 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #overlay .panel.progress-map {display:flex;flex-direction:column;padding:10px;overflow:hidden}
 #overlay .progress-map-content {
   min-height:0;overflow:auto;margin:8px 0 0;padding:8px;
-  color:var(--ui-text);background:var(--ui-pine);border:3px solid var(--ui-deep);border-radius:14px;
+  color:var(--ui-text);background:var(--ui-pine);border:0;border-radius:var(--frame-radius);
 }
 
 /* Collection, chapter trials and chapter preview. */
 #overlay .progress-screen :is(.collection-current,.collection-detail,#collectionPageText,.trial-detail,.chapter-preview-brief) {
   color:var(--ui-text);background:var(--ui-pine);
-  border:3px solid var(--ui-deep);border-radius:14px;box-shadow:0 4px var(--ui-shadow);text-shadow:none;
+  border:var(--frame-outline);border-radius:var(--frame-radius);box-shadow:0 4px var(--ui-shadow);text-shadow:none;
 }
 #overlay .progress-screen :is(.collection-tabs button,.collection-tile,.trial-cards button,.chapter-preview-actions .wide) {
   min-width:48px;min-height:48px;color:var(--ui-text);background:var(--ui-deep);
-  border:2px solid var(--ui-edge);border-radius:10px;box-shadow:0 3px var(--ui-shadow);text-shadow:none;
+  border:var(--frame-outline);border-radius:var(--frame-radius);box-shadow:0 3px var(--ui-shadow);text-shadow:none;
 }
 #overlay .progress-screen :is(.collection-tabs button,.collection-tile,.trial-cards button)[aria-pressed=true] {
   border-color:var(--ui-ochre);background:var(--ui-pine);
@@ -3072,14 +3089,14 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   --result-dark:var(--ui-deep);
 }
 #overlay.ui1 .panel.battle-result-ui{
-  --result-radius:14px;
+  --result-radius:var(--frame-radius);
   --result-gold:linear-gradient(var(--ui-ochre-hover),var(--ui-ochre));
   --result-raised:inset 0 2px var(--ui-paper),0 5px var(--ui-ochre-shadow);
-  border:3px solid var(--result-dark);
+  border:var(--frame-outline);
   border-radius:var(--result-radius);
   background:var(--ui-paper);
   color:var(--ui-ink);
-  box-shadow:0 5px var(--result-dark),0 12px 22px var(--ui-shadow);
+  box-shadow:var(--frame-shadow);
 }
 #overlay.ui1 .battle-result-ui :is(.result-heading,.revive-heading){
   position:relative;
@@ -3091,7 +3108,8 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 }
 #overlay.ui1 .battle-result-ui .result-heading::before{content:none}
 #overlay.ui1 .battle-result-ui :is(.result-heading h2,.revive-heading h2,.ui2-heading h2),
-#overlay.ui1 .battle-result-ui>h2{
+#overlay.ui1 .battle-result-ui>h2,
+#overlay.ui1 .sio-clan-panel>h2{
   flex:1 1 auto;
   box-sizing:border-box;
   width:100%;
@@ -3099,18 +3117,29 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   min-height:38px;
   margin:0;
   padding:3px 8px;
-  border:3px solid var(--ui-ochre-edge);
-  border-radius:var(--result-radius);
-  background:var(--result-gold);
+  border:var(--frame-outline);
+  border-radius:var(--frame-radius);
+  background:var(--result-gold,var(--ui-ochre));
   color:var(--ui-ink);
-  box-shadow:var(--result-raised);
+  box-shadow:var(--frame-raised);
   font:800 28px/1.1 var(--ui-title-font);
   text-align:center;
   text-shadow:none;
+  transform:none;
+}
+#overlay.ui1 .battle-result-ui:is(.win-panel,.defeat-panel,.endflow-revive)
+  :is(.result-heading h2,.revive-heading h2,.ui2-heading h2,.chapter-unlock),
+#overlay.ui1 .battle-result-ui:is(.win-panel,.defeat-panel,.endflow-revive)>h2,
+#overlay.ui1 .sio-clan-panel>h2{
+  transform:var(--frame-slant);
+}
+#overlay.ui1 .battle-result-ui.win-panel .r5-next:not(.dim,.soon) b{
+  width:fit-content;padding:2px 7px;border-radius:4px;background:var(--ui-ochre);
+  color:var(--ui-ink);transform:var(--frame-slant);
 }
 #overlay.ui1 .battle-result-ui :is(.result-heading,.revive-heading)>h2{margin-inline:auto}
-#overlay.ui1 .battle-result-ui>h2{flex:none}
-#overlay.ui1 .battle-result-ui .result-heading:has(.defeat-close) h2{padding-inline:40px}
+#overlay.ui1 :is(.battle-result-ui,.sio-clan-panel)>h2{flex:none}
+#overlay.ui1 .battle-result-ui .result-heading:has(.defeat-close) h2{padding-inline:48px}
 #overlay.ui1 .battle-result-ui :is(.defeat-close,#back){
   border:2px solid var(--ui-ink);
   border-radius:50%;
@@ -3119,15 +3148,13 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   box-shadow:0 3px var(--ui-ink);
 }
 #overlay.ui1 .battle-result-ui .result-heading .defeat-close{
-  right:4px;
-  top:0;
-  width:40px;
-  height:40px;
+  right:var(--frame-close-right);
+  top:var(--frame-close-top);
 }
 #overlay.ui1 .battle-result-ui :is(.result-earned,.endflow-stats,.defeat-summary,.r5-upgrade,.r5-next,.r5-boss-down,.result-more-box,.result-stats,.revive-clock,.revive-gain,.rod-result,.word-records,.sio-clan-reward,.sio-level-track,.final-books){
   background:var(--result-forest);
   color:var(--ui-text);
-  border:3px solid var(--result-dark);
+  border:var(--frame-outline);
   border-radius:var(--result-radius);
   box-shadow:inset 0 1px var(--ui-edge);
   text-shadow:none;
@@ -3139,9 +3166,9 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   }
 }
 #overlay.ui1 .battle-result-ui .endflow-hero{background:none}
+#overlay.ui1 .battle-result-ui .sio-level-number{color:#fff}
 #overlay.ui1 .battle-result-ui .result-earned{
   background:var(--ui-paper-hover);
-  border-color:var(--ui-ochre-edge);
   box-shadow:none;
 }
 #overlay.ui1 .battle-result-ui .result-earned>:is(.result-coins,.result-fragments,.sio-result-xp){
@@ -3207,7 +3234,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #overlay.ui1 .battle-result-ui .result-more-box{
   max-height:min(52vh,420px);
   padding:10px;
-  box-shadow:0 5px var(--result-dark),0 12px 22px var(--ui-shadow);
+  box-shadow:var(--frame-shadow);
 }
 #overlay.ui1 .battle-result-ui.endflow-win .result-more-box{max-height:min(24cqh,190px)}
 #overlay.ui1 .battle-result-ui.endflow-win:has(.result-more[open]) .result-scroll>.endflow-actions{
@@ -3220,7 +3247,8 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   color:var(--ui-text);
   font:800 18px/1.2 var(--ui-title-font);
 }
-#overlay.ui1 .battle-result-ui :is(.result-more>summary,button):not(.r5-upgrade-info,.defeat-close,#back){
+#overlay.ui1 .battle-result-ui :is(.result-more>summary,button):not(.r5-upgrade-info,.defeat-close,#back),
+#overlay.ui1 .battle-result-ui :is(#resultUpgradeBuy,#resultGoldAd,#adDouble):enabled{
   border:2px solid var(--ui-edge);
   border-radius:var(--result-radius);
   background:var(--result-forest);
@@ -3228,7 +3256,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   box-shadow:inset 0 1px var(--ui-edge),0 3px var(--result-dark);
   text-shadow:none;
 }
-#overlay.ui1 .battle-result-ui :is(button.primary,.defeat-panel #resultRetry,#discardResult,#resultUpgradeBuy,#resultGoldAd,#adDouble,#reviveWatch):not(.defeat-panel:has(#resultRetry) #resultNext):not(:disabled,.defeat-close,[data-gold-ad=credited],[data-gold-ad=off]){
+#overlay.ui1 .battle-result-ui :is(button.primary,.defeat-panel #resultRetry,#discardResult,#reviveWatch):not(.defeat-panel:has(#resultRetry) #resultNext):not(:disabled,.defeat-close,#resultUpgradeBuy,#resultGoldAd,#adDouble){
   border-color:var(--ui-ochre-edge);
   background:var(--result-gold) var(--ui-ochre);
   color:var(--ui-ink);
@@ -3303,14 +3331,14 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   flex:1 1 0;
   width:100%;
   object-fit:contain;
-  border:3px solid var(--result-dark);
+  border:var(--frame-outline);
   border-radius:var(--result-radius);
   background:var(--result-forest);
 }
 #overlay.ui1 .battle-result-ui button.result-final-image{
   padding:0;
   overflow:hidden;
-  border:3px solid var(--result-dark);
+  border:var(--frame-outline);
   box-shadow:none;
 }
 #overlay.ui1 .battle-result-ui .result-final-image>img{display:block;width:100%;height:100%;object-fit:contain}
@@ -3327,14 +3355,18 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #overlay.ui1 .battle-result-ui .rod-step.missed b{color:inherit}
 
 /* UISCR4: settings, seasonal path and menu notices. */
-#overlay:is(.misc-settings,.legal,.delete-data,.season,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock),
+#overlay:is(.misc-settings,.legal,.delete-data,.season,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock,.sio-level),
 #game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt,#adToast.ui1{
-  --misc-radius:14px;--misc-outline:3px solid var(--ui-ink);--misc-raised:0 5px var(--ui-ink);
+  --misc-radius:var(--frame-radius);--misc-outline:var(--frame-outline);--misc-raised:var(--frame-raised);
 }
 #overlay:is(.misc-settings,.legal,.delete-data,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock)>.ui2-panel,
-#overlay.season .pass-dialog,#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt{
+#overlay.season :is(.season-panel,.pass-dialog),#overlay.sio-level .sio-clan-panel,
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt{
   box-sizing:border-box;color:var(--ui-ink);background:var(--ui-paper);border:var(--misc-outline);
-  border-radius:var(--misc-radius);box-shadow:var(--misc-raised);
+  border-radius:var(--misc-radius);box-shadow:var(--frame-shadow);
+}
+#overlay.sio-level .sio-clan-panel:not(.battle-result-ui) :is(.sio-clan-xp,.sio-clan-next){
+  color:var(--ui-ink);
 }
 #overlay:is(.misc-settings,.legal,.delete-data,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock)>.ui2-panel{
   position:relative;padding:12px;gap:12px;max-width:440px;
@@ -3352,23 +3384,42 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   display:block;width:fit-content;max-width:100%;margin:0 auto;padding:6px 12px;min-width:0;
   box-sizing:border-box;text-align:center;font:800 24px/1.08 var(--ui-title-font);
   color:var(--ui-ink);background:var(--ui-ochre);border:var(--misc-outline);
-  border-radius:var(--misc-radius);box-shadow:var(--misc-raised);transform:rotate(-2deg);clip-path:none;text-shadow:none;
+  border-radius:var(--misc-radius);box-shadow:var(--misc-raised);transform:none;clip-path:none;text-shadow:none;
+}
+#overlay:is(.gift,.gold-offer,.dozor) :is(.ui2-heading,.misc-heading) h2,
+#game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt>strong{
+  transform:var(--frame-slant);
 }
 #overlay:is(.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock,.season) .misc-close{
-  position:relative;inset:auto;display:grid;place-items:center;flex:0 0 48px;
-  width:48px;height:48px;min-width:48px;min-height:48px;padding:0;margin:0;
+  position:relative;inset:auto;display:grid;place-items:center;flex:0 0 var(--frame-close-hit);
+  width:var(--frame-close-hit);height:var(--frame-close-hit);min-width:var(--frame-close-hit);min-height:var(--frame-close-hit);padding:0;margin:0;
   border:0;background:none;box-shadow:none;transform:none;filter:none;
 }
-#overlay .misc-close>span{
-  display:block;position:relative;box-sizing:border-box;width:40px;height:40px;
-  border:var(--misc-outline);border-radius:50%;background:var(--ui-danger);
-  box-shadow:var(--misc-raised);pointer-events:none;
+#overlay :is(#shopBack>span,.progress-close-mark,.misc-close>span),
+#overlay.battle-window:has(.skill-detail)>#screenClose::before,
+#overlay.ui1 .battle-result-ui .defeat-close::before{
+  display:block;position:relative;box-sizing:border-box;
+  width:var(--frame-close-face);height:var(--frame-close-face);
+  border:var(--frame-outline);border-radius:50%;background:var(--ui-danger);
+  box-shadow:var(--frame-raised);pointer-events:none;
 }
-#overlay .misc-close>span::before,#overlay .misc-close>span::after{
-  content:'';position:absolute;inset:calc(50% - 2px) auto auto calc(50% - 9px);
-  width:18px;height:4px;border-radius:3px;background:var(--ui-paper);transform:rotate(45deg);
+#overlay :is(.misc-heading,.ui2-heading):has(>.misc-close){
+  position:relative;padding-right:var(--frame-close-hit);min-height:var(--frame-close-hit);
 }
-#overlay .misc-close>span::after{transform:rotate(-45deg)}
+#overlay:is(.gift,.gold-offer,.dozor,.energy,.confirm-run,.season) :is(.ui2-heading,.misc-heading)>.misc-close{
+  position:absolute;right:var(--frame-close-right);top:var(--frame-close-top);z-index:1;
+}
+#overlay.battle-window:has(.skill-detail)>#screenClose,
+#overlay.ui1 .battle-result-ui .defeat-close{
+  isolation:isolate;display:grid;place-items:center;color:var(--ui-paper);
+  width:var(--frame-close-hit);height:var(--frame-close-hit);
+  min-width:var(--frame-close-hit);min-height:var(--frame-close-hit);
+  padding:0;border:0;background:none;box-shadow:none;
+}
+#overlay.battle-window:has(.skill-detail)>#screenClose::before,
+#overlay.ui1 .battle-result-ui .defeat-close::before{
+  content:'';position:absolute;inset:4px;z-index:-1;
+}
 #overlay .misc-close:active>span{transform:translateY(3px);box-shadow:0 2px var(--ui-ink)}
 #overlay .misc-close:focus-visible{outline:3px solid var(--ui-ink);outline-offset:-2px;border-radius:50%}
 
@@ -3388,7 +3439,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt:active .reward-take{
   transform:translateY(3px);box-shadow:0 2px var(--ui-ink);
 }
-#overlay.gift :is(#giftFree,#giftAd):not(:disabled),
+#overlay.gift #giftFree:not(:disabled),#overlay.gift #giftDay:not(:has(#giftFree:not(:disabled))) #giftAd:not(:disabled),
 #overlay.gold-offer #goldAd:not(:disabled),
 #overlay.gold-offer .gold-offer-panel:not(:has(#goldAd:not(:disabled))) #offerBuy:not(:disabled),
 #overlay.dozor #dozorClaim:not(:disabled),#overlay.energy :is(#energyBattle,#energyAd).primary:not(:disabled),
@@ -3398,7 +3449,8 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-take{
   min-height:52px;background:var(--ui-ochre);color:var(--ui-ink);font-weight:800;filter:none;
 }
-#overlay.gift :is(#giftFree,#giftAd):not(:disabled) :is(b,small,i),
+#overlay.gift #giftFree:not(:disabled) :is(b,small,i),
+#overlay.gift #giftDay:not(:has(#giftFree:not(:disabled))) #giftAd:not(:disabled) :is(b,small,i),
 #overlay.energy #energyAd:not(:disabled).primary :is(b,small,i),
 #overlay.gold-offer #goldAd:not(:disabled) :is(b,small,i,.support-dots){color:var(--ui-ink)}
 #overlay:is(.gift,.gold-offer,.dozor,.energy,.season) :is(#giftFree,#giftAd,#goldAd,#offerBuy,#dozorClaim,#dozorQuick,#energyAd,#passAll,#passBuy,.pass-claim):disabled{
@@ -3427,7 +3479,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #overlay:is(.legal,.delete-data,.season,.gift,.gold-offer,.dozor,.energy,.confirm-run,.misc-unlock)
   :is(.legal-text,.delete-data-panel .ui2-scroll,.pass-head,.pass-cell,.pass-carry,.pass-buy,.pass-dialog-art,
       #giftDay .gift-slot,.gift-crystals,.support-need,.support-buy,.dozor-stock,.energy-stock,.energy-goal,
-      .confirm-run-panel :is(.desc,.save-warning),.sio-unlock-purpose),
+      .confirm-run-panel .save-warning,.sio-unlock-purpose),
 #game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-receipt-row{
   color:var(--ui-text);background:var(--ui-pine);border:var(--misc-outline);
   border-radius:var(--misc-radius);
@@ -3435,13 +3487,14 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #overlay.gift :is(.gift-panel .reward-balances,.gift-panel .reward-balances b,.gift-panel .reward-balances small),
 #overlay.gold-offer :is(.gold-offer-panel>.foot,.gold-offer-panel>.ad-note),
 #overlay.dozor .dozor-time,#overlay.energy :is(#energyStatus,#energyBonus),
+#overlay.confirm-run .confirm-run-panel>.desc,
 #overlay.misc-unlock .sio-unlock-panel .foot{color:var(--ui-ink)}
 #overlay.energy #energyPrice{color:var(--ui-text)}
 
 #overlay.season #dailyList{
-  background:var(--ui-paper);color:var(--ui-ink);border:var(--misc-outline);
-  border-radius:var(--misc-radius);padding:4px 6px 10px;scroll-padding:6px;
+  background:none;color:var(--ui-ink);border:0;padding:4px 6px 10px;scroll-padding:6px;
 }
+#overlay.season .daily-header .desc{color:var(--ui-ink)}
 #overlay.season .pass-head{
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;
   padding:6px 8px;margin-bottom:4px;
@@ -3463,7 +3516,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
   font-family:var(--ui-title-font)!important;font-weight:800;
 }
 #overlay.season .pass-node{background:var(--ui-deep);color:var(--ui-text)}
-#overlay.season .pass-cell.ready{border-color:var(--ui-ochre)}
+#overlay.season #dailyList .pass-cell.ready{border-color:var(--ui-ochre)}
 #overlay.season :is(.pass-head p,.pass-carry small,.pass-buy small){color:var(--ui-text)}
 #overlay.season #passAll{margin:5px 0}
 #overlay.season .pass-buy{padding:8px}
@@ -3503,12 +3556,15 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #overlay.energy .energy-wallet{color:var(--ui-ink)}
 #overlay.energy .energy-actions .energy-row{justify-content:center}
 #overlay.energy #energyStatus:empty{display:none}
-#overlay.confirm-run .confirm-run-panel :is(.desc,.save-warning),#overlay.misc-unlock .sio-unlock-purpose{padding:10px;margin:0}
+#overlay.confirm-run .confirm-run-panel .save-warning,#overlay.misc-unlock .sio-unlock-purpose{padding:10px;margin:0}
 #overlay.confirm-run #newRunYes,#overlay.misc-unlock #sioUnlockClaim{margin-bottom:5px;font-size:18px}
 #overlay.misc-unlock .sio-unlock-panel{display:grid;grid-template-columns:minmax(0,1fr) 48px}
 #overlay.misc-unlock .sio-unlock-panel>*{grid-column:1/-1}
 #overlay.misc-unlock .sio-unlock-panel h2{grid-column:1;grid-row:1;align-self:center}
-#overlay.misc-unlock .sio-unlock-panel .misc-close{grid-column:2;grid-row:1}
+#overlay.misc-unlock .sio-unlock-panel #back.misc-close{
+  position:absolute;grid-column:auto;grid-row:auto;
+  right:var(--frame-close-right);top:var(--frame-close-top);z-index:1;
+}
 #overlay.misc-unlock .sio-unlock-panel .foot:empty{display:none}
 #overlay:is(.gift,.season,.dozor) .feature-guide-action{outline:3px solid var(--ui-ochre);outline-offset:2px}
 #overlay:is(.gift,.season,.dozor) .feature-guide-action>.sio-unlock-finger{
@@ -3525,7 +3581,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #game:has(>#overlay.ui2b[style*="display: flex"]) #rewardFx .misc-receipt .reward-take{min-height:52px;margin-top:10px}
 #adToast.ui1{
   bottom:max(24px,env(safe-area-inset-bottom));color:var(--ui-text);background:var(--ui-deep);
-  border:var(--misc-outline);border-radius:var(--misc-radius);box-shadow:var(--misc-raised);
+  border:var(--misc-outline);border-radius:var(--misc-radius);box-shadow:var(--frame-shadow);
 }
 </style><script data-build>window.MedvedevBuild=Object.freeze({player:true,dev:false});</script><script data-i18n="3497e4d5cfd0">
 // Built inline before the first UI: no request, SDK dependency or storage writes.
@@ -3606,12 +3662,12 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 })(typeof window==='undefined'?globalThis:window);
 </script>
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies1-33c1de3c73762333.js?v=33c1de3c7376">
-<link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies2-ba1ea389f278f71b.js?v=ba1ea389f278">
+<link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies2-52089d8c14e52b2e.js?v=52089d8c14e5">
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies3-8e55ed0c4ec1d0ef.js?v=8e55ed0c4ec1">
-<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-d0c01feb5d09e66b.js?v=d0c01feb5d09">
+<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-c5b7ce528a8b50d2.js?v=c5b7ce528a8b">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/rubik-a6fff2976ac8f347.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/symbols-f8be7793394613e1.woff2">
-<script data-site-preload>(function(){try{var e=localStorage;if(["medvedev-v06","medvedev-profile-backup-v2","medvedev-run-v1","medvedev-result-v1"].some((function(s){return e.getItem(s)})))return}catch(e){return}[["assets/allyfx1/eccab139fc470016.webp",""],["assets/animch2/49373f46e660551b.webp",""],["assets/animch2/999a42a33a45492c.webp",""],["assets/animch2/d17a8f81b1c8810b.webp",""],["assets/animch3/132b722254508dc5.webp",""],["assets/animch3/87372025abcc611d.webp",""],["assets/animch3/93a9b98b2eb06c24.webp",""],["assets/animch3/9540ceb2757906fb.webp",""],["assets/animch3/b0e7103d35354179.webp",""],["assets/animch3/f08d06b34aae365e.webp",""],["assets/bossfx1.webp",""],["assets/hound1/77294224e220f81b.webp",""],["assets/hound2/101a6986819af7aa.webp",""],["assets/knightfx1/2839a412b2f0bce7.webp",""],["assets/kuzya-portrait-art3/kuzya.webp",""],["assets/kuzya-sniper/107e52d17cfe6327.webp",""],["assets/kuzya-sniper/a922e36c47bc51b0.webp",""],["assets/kuzya-sniper/e2d4874e6021fdd5.webp",""],["assets/obsdash2/2839a412b2f0bce7.webp",""],["assets/props2/0b433928beb5b1f3.webp",""],["assets/props2/4dcccd33863d0082.webp",""],["assets/props2/67e2890410d73540.webp",""],["assets/props2/6926fa61f1fb38eb.webp",""],["assets/props2/847d5f96911e7b5b.webp",""],["assets/props2/8b2c74d72178bae8.webp",""],["assets/props2/d4d85b95efb742e5.webp",""],["assets/raider3/be09c44e22772a36.webp",""],["assets/scare1/8fbc561ffac8a3be.webp",""],["assets/scare1/f5bbe8a060b01690.webp",""],["assets/shooter3/1c341dc435fa2383.webp",""],["assets/startup-webp/004bfd511ac9f194.webp",""],["assets/startup-webp/036984292c6b3174.webp",""],["assets/startup-webp/03a01d3ffd6fa8c0.webp",""],["assets/startup-webp/0656f7578d7e5cf8.webp",""],["assets/startup-webp/16dbbf7a8db19847.webp",""],["assets/startup-webp/16f8e1af134f84b5.webp",""],["assets/startup-webp/16fe38ebce9b3fbf.webp",""],["assets/startup-webp/173841df9a7271a3.webp",""],["assets/startup-webp/1b5c230bb09fc026.webp",""],["assets/startup-webp/1c899915a83d1a90.webp",""],["assets/startup-webp/1cab64860e64d501.webp",""],["assets/startup-webp/1ea05e933485b535.webp",""],["assets/startup-webp/2372ef2d5c794640.webp",""],["assets/startup-webp/254fefd4426e0e4d.webp",""],["assets/startup-webp/25844ef5d483a725.webp",""],["assets/startup-webp/25dfd00756f89d2a.webp",""],["assets/startup-webp/2c66ec26823189e7.webp",""],["assets/startup-webp/365ab993e0268e50.webp",""],["assets/startup-webp/40aff19a1b1b4c97.webp",""],["assets/startup-webp/4678beb8d5c14df0.webp",""],["assets/startup-webp/48b37bd122d05484.webp",""],["assets/startup-webp/4b3f4ff2f9a50087.webp",""],["assets/startup-webp/4b52eb958f063d30.webp",""],["assets/startup-webp/4d3a0ffdce8bb81a.webp",""],["assets/startup-webp/4dcc6d3ba2222131.webp",""],["assets/startup-webp/6345beac00e0f49f.webp",""],["assets/startup-webp/666724e712cc8000.webp",""],["assets/startup-webp/688870d77eb71d3b.webp",""],["assets/startup-webp/7201e378ae8e3058.webp",""],["assets/startup-webp/75f387255d1b6ea4.webp",""],["assets/startup-webp/770d00505fb21d6c.webp",""],["assets/startup-webp/7cad35581ed6dcb6.webp",""],["assets/startup-webp/7e0e67d5e9dec977.webp",""],["assets/startup-webp/82a258db58f578e3.webp",""],["assets/startup-webp/8520e6c97f0c956d.webp",""],["assets/startup-webp/87523704cc749968.webp",""],["assets/startup-webp/8b64cc12d9debecf.webp",""],["assets/startup-webp/9124ff6c21c70d7f.webp",""],["assets/startup-webp/9134470630d8fa38.webp",""],["assets/startup-webp/9473eed5e48e0ee0.webp",""],["assets/startup-webp/9a6dfb9f3df196d8.webp",""],["assets/startup-webp/9d3ed771a6c3356d.webp",""],["assets/startup-webp/abb50002e28367f9.webp",""],["assets/startup-webp/b4724af137cd6ca8.webp",""],["assets/startup-webp/b55b66feae576131.webp",""],["assets/startup-webp/b6d8fd146500fb0d.webp",""],["assets/startup-webp/b783b0bd744b1005.webp",""],["assets/startup-webp/bcf7fed41d82fda2.webp",""],["assets/startup-webp/bdd2dd3e0a0e8b00.webp",""],["assets/startup-webp/beae857f70c1ec96.webp",""],["assets/startup-webp/c6e6132cd0622ae5.webp",""],["assets/startup-webp/d0a7df30aed1bcf1.webp",""],["assets/startup-webp/d41b266b647952e5.webp",""],["assets/startup-webp/d967c4308bfdb999.webp",""],["assets/startup-webp/db2d94d160431fd7.webp",""],["assets/startup-webp/dbdea50dedefc1bf.webp",""],["assets/startup-webp/dd6ded243ad6c367.webp",""],["assets/startup-webp/e133b3aa2908c37a.webp",""],["assets/startup-webp/e50180f360670cec.webp",""],["assets/startup-webp/ef9ef96014a64cc1.webp",""],["assets/startup-webp/f22bd434146a1280.webp",""],["assets/startup-webp/f38d2abd855b1c79.webp",""],["assets/startup-webp/f4c83b8197aa0a69.webp",""],["assets/startup-webp/f9420f477ea34e31.webp",""],["assets/tank3/ba6cd01d15fdd6a9.webp",""],["assets/ui-icons/106c63573a6541d1.webp",""],["assets/ui-icons/12c2429d6ce6e45d.webp",""],["assets/ui-icons/13ea5da8c7d32424.webp",""],["assets/ui-icons/1d0ebdcf39f16c6a.webp",""],["assets/ui-icons/1f62168cec9f2627.webp",""],["assets/ui-icons/7a889a98c5465864.webp",""],["assets/ui-icons/958a6d9be5aaaf52.webp",""],["assets/ui-icons/da6ab20f781f53a7.webp",""],["assets/ui-icons/dd7795449ad30c62.webp",""],["assets/ui-icons/df54eb9d07975f35.webp",""],["assets/ui-icons/efb84de0c5080763.webp",""],["assets/ui-lock2/04b8729bb42886b3.webp",""],["assets/ukhfx1/3e5063e4ad9db3d3.webp",""]].forEach((function(e){var s=document.createElement("link");s.rel="preload";s.as="image";if(e[1])s.type=e[1];s.setAttribute("fetchpriority","low");s.href=e[0];document.head.appendChild(s)}))})();</script>
+<script data-site-preload>(function(){try{var e=localStorage;if(["medvedev-v06","medvedev-profile-backup-v2","medvedev-run-v1","medvedev-result-v1"].some((function(s){return e.getItem(s)})))return}catch(e){return}[["assets/allyfx1/eccab139fc470016.webp",""],["assets/animch2/49373f46e660551b.webp",""],["assets/animch2/999a42a33a45492c.webp",""],["assets/animch2/d17a8f81b1c8810b.webp",""],["assets/animch3/132b722254508dc5.webp",""],["assets/animch3/87372025abcc611d.webp",""],["assets/animch3/93a9b98b2eb06c24.webp",""],["assets/animch3/9540ceb2757906fb.webp",""],["assets/animch3/b0e7103d35354179.webp",""],["assets/animch3/f08d06b34aae365e.webp",""],["assets/bossfx1.webp",""],["assets/hound1/77294224e220f81b.webp",""],["assets/hound2/101a6986819af7aa.webp",""],["assets/knightfx1/2839a412b2f0bce7.webp",""],["assets/kuzya-portrait-art3/kuzya.webp",""],["assets/kuzya-sniper/107e52d17cfe6327.webp",""],["assets/kuzya-sniper/a922e36c47bc51b0.webp",""],["assets/kuzya-sniper/e2d4874e6021fdd5.webp",""],["assets/obsdash2/2839a412b2f0bce7.webp",""],["assets/props2/0b433928beb5b1f3.webp",""],["assets/props2/4dcccd33863d0082.webp",""],["assets/props2/67e2890410d73540.webp",""],["assets/props2/6926fa61f1fb38eb.webp",""],["assets/props2/847d5f96911e7b5b.webp",""],["assets/props2/8b2c74d72178bae8.webp",""],["assets/props2/d4d85b95efb742e5.webp",""],["assets/raider3/be09c44e22772a36.webp",""],["assets/scare1/c55021c0c1795c04.webp",""],["assets/scare1/f5bbe8a060b01690.webp",""],["assets/shooter3/1c341dc435fa2383.webp",""],["assets/startup-webp/004bfd511ac9f194.webp",""],["assets/startup-webp/036984292c6b3174.webp",""],["assets/startup-webp/03a01d3ffd6fa8c0.webp",""],["assets/startup-webp/0656f7578d7e5cf8.webp",""],["assets/startup-webp/16dbbf7a8db19847.webp",""],["assets/startup-webp/16f8e1af134f84b5.webp",""],["assets/startup-webp/16fe38ebce9b3fbf.webp",""],["assets/startup-webp/173841df9a7271a3.webp",""],["assets/startup-webp/1b5c230bb09fc026.webp",""],["assets/startup-webp/1c899915a83d1a90.webp",""],["assets/startup-webp/1cab64860e64d501.webp",""],["assets/startup-webp/1ea05e933485b535.webp",""],["assets/startup-webp/2372ef2d5c794640.webp",""],["assets/startup-webp/254fefd4426e0e4d.webp",""],["assets/startup-webp/25844ef5d483a725.webp",""],["assets/startup-webp/25dfd00756f89d2a.webp",""],["assets/startup-webp/2c66ec26823189e7.webp",""],["assets/startup-webp/365ab993e0268e50.webp",""],["assets/startup-webp/40aff19a1b1b4c97.webp",""],["assets/startup-webp/4678beb8d5c14df0.webp",""],["assets/startup-webp/48b37bd122d05484.webp",""],["assets/startup-webp/4b3f4ff2f9a50087.webp",""],["assets/startup-webp/4b52eb958f063d30.webp",""],["assets/startup-webp/4d3a0ffdce8bb81a.webp",""],["assets/startup-webp/4dcc6d3ba2222131.webp",""],["assets/startup-webp/6345beac00e0f49f.webp",""],["assets/startup-webp/666724e712cc8000.webp",""],["assets/startup-webp/688870d77eb71d3b.webp",""],["assets/startup-webp/7201e378ae8e3058.webp",""],["assets/startup-webp/75f387255d1b6ea4.webp",""],["assets/startup-webp/770d00505fb21d6c.webp",""],["assets/startup-webp/7cad35581ed6dcb6.webp",""],["assets/startup-webp/7e0e67d5e9dec977.webp",""],["assets/startup-webp/82a258db58f578e3.webp",""],["assets/startup-webp/8520e6c97f0c956d.webp",""],["assets/startup-webp/87523704cc749968.webp",""],["assets/startup-webp/8b64cc12d9debecf.webp",""],["assets/startup-webp/9124ff6c21c70d7f.webp",""],["assets/startup-webp/9134470630d8fa38.webp",""],["assets/startup-webp/9473eed5e48e0ee0.webp",""],["assets/startup-webp/9a6dfb9f3df196d8.webp",""],["assets/startup-webp/9d3ed771a6c3356d.webp",""],["assets/startup-webp/abb50002e28367f9.webp",""],["assets/startup-webp/b4724af137cd6ca8.webp",""],["assets/startup-webp/b55b66feae576131.webp",""],["assets/startup-webp/b6d8fd146500fb0d.webp",""],["assets/startup-webp/b783b0bd744b1005.webp",""],["assets/startup-webp/bcf7fed41d82fda2.webp",""],["assets/startup-webp/bdd2dd3e0a0e8b00.webp",""],["assets/startup-webp/beae857f70c1ec96.webp",""],["assets/startup-webp/c6e6132cd0622ae5.webp",""],["assets/startup-webp/d0a7df30aed1bcf1.webp",""],["assets/startup-webp/d41b266b647952e5.webp",""],["assets/startup-webp/d967c4308bfdb999.webp",""],["assets/startup-webp/db2d94d160431fd7.webp",""],["assets/startup-webp/dbdea50dedefc1bf.webp",""],["assets/startup-webp/dd6ded243ad6c367.webp",""],["assets/startup-webp/e133b3aa2908c37a.webp",""],["assets/startup-webp/e50180f360670cec.webp",""],["assets/startup-webp/ef9ef96014a64cc1.webp",""],["assets/startup-webp/f22bd434146a1280.webp",""],["assets/startup-webp/f38d2abd855b1c79.webp",""],["assets/startup-webp/f4c83b8197aa0a69.webp",""],["assets/startup-webp/f9420f477ea34e31.webp",""],["assets/tank3/ba6cd01d15fdd6a9.webp",""],["assets/ui-icons/106c63573a6541d1.webp",""],["assets/ui-icons/12c2429d6ce6e45d.webp",""],["assets/ui-icons/13ea5da8c7d32424.webp",""],["assets/ui-icons/1d0ebdcf39f16c6a.webp",""],["assets/ui-icons/1f62168cec9f2627.webp",""],["assets/ui-icons/7a889a98c5465864.webp",""],["assets/ui-icons/958a6d9be5aaaf52.webp",""],["assets/ui-icons/da6ab20f781f53a7.webp",""],["assets/ui-icons/dd7795449ad30c62.webp",""],["assets/ui-icons/df54eb9d07975f35.webp",""],["assets/ui-icons/efb84de0c5080763.webp",""],["assets/ui-lock2/04b8729bb42886b3.webp",""],["assets/ukhfx1/3e5063e4ad9db3d3.webp",""]].forEach((function(e){var s=document.createElement("link");s.rel="preload";s.as="image";if(e[1])s.type=e[1];s.setAttribute("fetchpriority","low");s.href=e[0];document.head.appendChild(s)}))})();</script>
 </head>
 <body><main id="game" class="title-mode"><canvas id="canvas" ></canvas>
 <div id="lifeNotice" hidden role="status"></div><button id="g13Pause" hidden>&#8545;</button><button id="audioUnlock" type="button" hidden></button><div id="waveWarningEdges" class="ui1" hidden aria-hidden="true"></div><div id="waveWarning" class="ui1" hidden role="status"><span id="waveWarningIcon" aria-hidden="true">&#9888;</span><span id="waveWarningText"></span></div><div id="battleCheer" class="ui1" hidden aria-live="polite"></div><div id="topUI" class="ui1"><div id="hud"><div id="xpTrack" class="bar xp-track" role="progressbar"><div id="xp" class="fill"></div><span class="xp-caption"><span id="xpIcon" aria-hidden="true"></span><span id="level"></span></span></div><div class="combat-top"><span id="battleTime"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span id="battleTimeLabel"></span> <span id="timer">0:00</span></span><div class="run-stats"><span id="soulLives" hidden></span><span id="kaliSeal" hidden></span><span class="run-stat" id="killStat"><img src="assets/startup-webp/87523704cc749968.webp" alt="" aria-hidden="true"><span id="kills"></span></span><span class="run-stat" id="goldStat"><span id="runGoldIcon" aria-hidden="true"></span><span id="runGold"></span></span></div><button id="pause"></button></div><span id="healthCaption" hidden></span><span id="health" hidden></span><div class="bar hp-track"><div id="hp" class="fill"></div></div><button id="sound" hidden></button><div id="heirloomHUD" class="heirloom-hud"></div><div id="battlePulse"></div><div id="chapterObjective"><div class="row"><span id="objectiveTitle"></span><svg id="objectiveClockIcon" class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span id="objectiveClockLabel"></span><span id="objectiveClock"></span></div><div class="objective-track"><div id="objectiveFill"></div></div><div id="objectiveDetail"></div><span id="bossTimer" role="timer" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.2 4.2 3 5.1V19a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-3.9c1.8-.9 3-2.6 3-5.1a7 7 0 0 0-7-7zM11 20v-2.5M13 20v-2.5"/><circle cx="9.2" cy="10.8" r="1.7"/><circle cx="14.8" cy="10.8" r="1.7"/></svg><span id="bossTimerClock"></span></span><canvas id="hud2BossPortrait" width="68" height="68" aria-hidden="true" hidden></canvas><div id="bossbar"><span id="bossHealth" hidden></span><span id="bosslabel"></span><svg id="bossSourceIcon" class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 9-8 9-8-9zM4 12h16M12 3v18"/></svg><div id="bossPips" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="boss-track"><i id="bosstrail" aria-hidden="true"></i><div id="bossfill"></div></div><div id="bossPhase" hidden></div><div id="bossCharge" role="img" hidden><i id="bossChargeFill"></i></div><span id="bossChargeHint" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="cut" d="M4 21 20 3"/></svg></span></div></div></div><div id="waveSideMarker" class="ui1" hidden aria-hidden="true"></div>
@@ -3624,7 +3680,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <script defer src="assets/mazepov-v03.js?v=d78c9849d070"></script>
 <script defer src="assets/sleeping-guards-v045.js?v=ed6616144a2f"></script>
 <script defer src="assets/night-art-v0334.js?v=2539dc94caf9"></script>
-<script defer src="assets/enemies-estate1-v1.js?v=3852a3eab0c5"></script>
+<script defer src="assets/enemies-estate1-v1.js?v=835f619bfe88"></script>
 <script defer src="assets/enemy-anim-e1-sheets.js?v=f445a96faa01"></script>
 <script defer src="assets/ritual-art-v0332.js?v=9e0d0a826725"></script>
 <script defer src="assets/dungeon-art-v0331.js?v=87d4d16c6c73"></script>
@@ -3637,10 +3693,10 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <script defer src="assets/pepper-ui-art.js?v=fdc3b5340bee"></script>
 <script defer src="assets/startup-dependencies1-33c1de3c73762333.js?v=33c1de3c7376"></script>
 <script defer src="assets/skill-trail.js?v=0f2a17ae24d4"></script>
-<script defer src="assets/startup-dependencies2-ba1ea389f278f71b.js?v=ba1ea389f278"></script>
+<script defer src="assets/startup-dependencies2-52089d8c14e52b2e.js?v=52089d8c14e5"></script>
 <script defer src="assets/world-v013.js?v=4e58eb25ca9c"></script>
 <script defer src="assets/startup-dependencies3-8e55ed0c4ec1d0ef.js?v=8e55ed0c4ec1"></script>
-<script defer src="assets/startup-game-d0c01feb5d09e66b.js?v=d0c01feb5d09"></script>
+<script defer src="assets/startup-game-c5b7ce528a8b50d2.js?v=c5b7ce528a8b"></script>
 </template>
 <script data-startup-load>MedvedevBoot.load(document.getElementById('startupScripts'));</script>
 </body></html>
