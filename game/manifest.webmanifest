@@ -1,0 +1,20 @@
+{
+  "name": "Князь Медведев: Слово Рода",
+  "lang": "ru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "assets/site-icons/935138629a78a361.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/site-icons/3f71ae5c3e8d141e.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
