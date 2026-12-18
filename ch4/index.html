@@ -53,7 +53,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preload" as="image" href="assets/chapter-places/093f54e7141cfb86.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/ch4/ch4_menu_place.jpg" fetchpriority="high">
 <!-- PERF4: canvas menu sheets, otherwise discovered only after the game scripts. -->
 <link rel="preload" as="image" href="assets/startup-webp/5ce65e62733468e3.webp">
 <link rel="preload" as="image" href="assets/startup-webp/e37b352ac4f94d20.webp">
@@ -67,7 +67,7 @@
 #startup,#startup *{box-sizing:border-box}
 #startup{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#243c48,#0d1721 75%);color:#fff6df;text-align:center;text-shadow:0 2px 4px #071524,0 1px 8px #071524;padding:max(8dvh,var(--safe-area-top)) 12px max(7dvh,var(--safe-area-bottom))}
 #startup[hidden],#startup [hidden],#startupProgress[hidden]+#startupPercent{display:none}
-.startup-place{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
+.startup-place{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
 .startup-art{opacity:0;transition:opacity 160ms ease-out}
 #startup.startup-art-visible .startup-art.is-ready{opacity:1}
 @media(prefers-reduced-motion:reduce){.startup-art{transition:none}}
@@ -81,6 +81,10 @@
 .startup-cast i{position:absolute;aspect-ratio:1;filter:drop-shadow(0 4px 3px #17263688)}
 .startup-cast img{display:block;width:200%;height:200%;clip-path:inset(0 50% 50% 0)}
 .startup-cast .hero{width:54%;left:23%;top:0}
+.startup-cast .hero::before,.startup-cast .bear::before,.startup-cast .dragon::before{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(7,12,15,.72) 0%,rgba(7,12,15,.38) 54%,transparent 76%)}
+.startup-cast .hero::before{width:46%;height:13%;left:26%;bottom:3%}
+.startup-cast .bear::before{width:76%;height:17%;left:13%;bottom:7%}
+.startup-cast .dragon::before{width:48%;height:12%;left:26%;bottom:-22%;opacity:.55}
 .startup-cast .bear{width:47%;left:-4%;top:24%}
 .startup-cast .dragon{width:39%;left:60%;top:-3%}
 /* startup-cast-motion */
@@ -193,7 +197,7 @@
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies1-596d0dc248af9aec.js?v=596d0dc248af">
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies2-ddbc21a085a3c2f1.js?v=ddbc21a085a3">
 <link rel="preload" as="script" fetchpriority="high" href="assets/startup-dependencies3-c1e4ea78a340c7b1.js?v=c1e4ea78a340">
-<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-f14f70d466f7d377.js?v=f14f70d466f7">
+<link rel="preload" as="script" fetchpriority="high" href="assets/startup-game-f14f70d466f7d377.js?v=ch4v17">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/podkova-fcb9a680432b554e.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/rubik-a6fff2976ac8f347.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/symbols-f8be7793394613e1.woff2">
@@ -201,7 +205,7 @@
 </head>
 <body>
 <section id="startup">
- <img class="startup-place startup-art" src="assets/chapter-places/093f54e7141cfb86.webp" fetchpriority="high" alt="">
+ <img class="startup-place startup-art" src="assets/ch4/ch4_menu_place.jpg" fetchpriority="high" alt="">
  <div><h1 id="startupTitle"></h1><p id="startupBook"><span class="startup-book-short"></span><span class="startup-book-full"></span></p></div>
  <div class="startup-cast" aria-hidden="true">
   <i class="hero"><img class="startup-art" src="assets/startup-webp/8148a56eb77010d3.webp" fetchpriority="high" alt=""></i>
@@ -4910,15 +4914,10 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 #menuPlace{position:absolute;inset:0;pointer-events:none}
 #menuPlace>[data-place-chapter],#menuPlace img{position:absolute;inset:0;width:100%;height:100%}
 #menuPlace img{object-fit:cover;object-position:center 24%}
-#menuPlace>[data-place-chapter="moscow-4"]{filter:brightness(.67)}
+#menuPlace>[data-place-chapter="moscow-4"] img{object-fit:cover;object-position:center 18%}
 #menuPlace+#canvas{position:relative}
 #game:has(>#overlay.ui2.menu)>#menuPlace.over-courtyard{z-index:1}
 #game:has(>#overlay.ui2.menu)>#menuPlace.over-courtyard~#menuCast{z-index:2}
-@container game (min-width:700px) and (min-aspect-ratio:1/1){
- #menuPlace>[data-place-chapter="moscow-4"]{overflow:hidden;background:#4c5954}
- #menuPlace>[data-place-chapter="moscow-4"]::before{content:'';position:absolute;inset:-32px;background:linear-gradient(#263b4266,#23332d88),url('assets/chapter-places/3740ba922c6a82ba.webp') center 36%/cover;filter:blur(24px)}
- #menuPlace>[data-place-chapter="moscow-4"] img{top:16%;bottom:auto;width:auto;height:76%;aspect-ratio:2/3;margin-inline:auto;object-fit:contain;mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent)}
-}
 #game[data-menu-life=full] #overlay.ui2.menu .menu-panel .menu-primary:not(:disabled){position:relative;isolation:isolate}
 #game[data-menu-life=full] #overlay.ui2.menu .menu-panel .menu-primary:not(:disabled)::after{content:'';position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,#fff0 40%,#fff9 50%,#fff0 60%) no-repeat;background-size:250% 100%;background-position:150% 0;animation:menuShine 4s linear infinite}
 #game[data-menu-life=full] #overlay.ui2.menu .menu-panel .battle-entry.short .menu-primary::after{content:none}
@@ -5647,7 +5646,7 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <script defer src="assets/enemy-anim-e1-sheets.js?v=f445a96faa01"></script>
 <script defer src="assets/ritual-art-v0332.js?v=9e0d0a826725"></script>
 <script defer src="assets/dungeon-art-v0331.js?v=87d4d16c6c73"></script>
-<script defer src="assets/skill-icons-v0304.js?v=05c382cc4ee8"></script>
+<script defer src="assets/skill-icons-v0304.js?v=ch4v17"></script>
 <script defer src="assets/shop-art-v0390.js?v=2f7259c0f0fa"></script>
 <script defer src="assets/art-v012.js?v=2fac8f243004"></script>
 <script defer src="assets/estate-art-v013.js?v=747f061d7812"></script>
@@ -5659,8 +5658,8 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <script defer src="assets/startup-dependencies2-ddbc21a085a3c2f1.js?v=ddbc21a085a3"></script>
 <script defer src="assets/world-v013.js?v=8c356c3718d4"></script>
 <script defer src="assets/startup-dependencies3-c1e4ea78a340c7b1.js?v=c1e4ea78a340"></script>
-<script defer src="assets/ch4-road-hero.js?v=ch4v12"></script>
-<script defer src="assets/startup-game-f14f70d466f7d377.js?v=ch4v12"></script>
+<script defer src="assets/ch4-road-hero.js?v=ch4v17"></script>
+<script defer src="assets/startup-game-f14f70d466f7d377.js?v=ch4v17"></script>
 </template>
 <script data-startup-load>MedvedevBoot.load(document.getElementById('startupScripts'));</script>
 </body></html>
