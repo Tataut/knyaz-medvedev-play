@@ -1,12 +1,10 @@
 <!doctype html>
 <html lang="ru">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Князь Медведев: Слово Рода · 0.44.31</title>
-<base href="../game/">
 <script data-ch4-isolation>
 (function(){
   'use strict';
   window.CH4_PREVIEW_PAGE = true;
-  window.CH4_ASSET_BASE = '../ch4/assets/ch4/';
   const P = 'ch4_gh:';
   function wrapStorage(st) {
     if (!st) return null;
@@ -48,16 +46,6 @@
         return ver !== undefined ? origOpen(P + name, ver) : origOpen(P + name);
       };
     }
-  } catch (e) {}
-  try {
-    const origPush = history.pushState.bind(history);
-    const origReplace = history.replaceState.bind(history);
-    history.pushState = function(s, t, u) {
-      return (u === '' || u === undefined) ? origPush(s, t) : origPush(s, t, new URL(u, location.href));
-    };
-    history.replaceState = function(s, t, u) {
-      return (u === '' || u === undefined) ? origReplace(s, t) : origReplace(s, t, new URL(u, location.href));
-    };
   } catch (e) {}
 })();
 </script>
@@ -5671,8 +5659,8 @@ body:has(>#game>#overlay[style*="display: flex"] :is(.progress-screen,.progress-
 <script defer src="assets/startup-dependencies2-ddbc21a085a3c2f1.js?v=ddbc21a085a3"></script>
 <script defer src="assets/world-v013.js?v=8c356c3718d4"></script>
 <script defer src="assets/startup-dependencies3-c1e4ea78a340c7b1.js?v=c1e4ea78a340"></script>
-<script defer src="../ch4/assets/ch4-road-hero.js?v=ch4v11"></script>
-<script defer src="../ch4/assets/startup-game-f14f70d466f7d377.js?v=ch4v11"></script>
+<script defer src="assets/ch4-road-hero.js?v=ch4v12"></script>
+<script defer src="assets/startup-game-f14f70d466f7d377.js?v=ch4v12"></script>
 </template>
 <script data-startup-load>MedvedevBoot.load(document.getElementById('startupScripts'));</script>
 </body></html>

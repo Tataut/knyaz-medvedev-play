@@ -1,0 +1,1 @@
+window.MEDVEDEV_RITUAL_ART={"knight":"assets/startup-webp/31e3198f66ea6db1.webp","bed":"assets/startup-webp/2ecf6cdbeed44978.webp"};

@@ -1,0 +1,25 @@
+{
+  "version": "2026-11-03",
+  "files": [
+    {
+      "id": "music-battle",
+      "file": "music-battle.mp3",
+      "bitrate": 80000,
+      "duration": 38,
+      "loop": {
+        "start": 0.25,
+        "end": 37.75
+      }
+    },
+    {
+      "id": "music-menu",
+      "file": "music-menu.mp3",
+      "bitrate": 64000,
+      "duration": 36.5,
+      "loop": {
+        "start": 0.25,
+        "end": 36.25
+      }
+    }
+  ]
+}

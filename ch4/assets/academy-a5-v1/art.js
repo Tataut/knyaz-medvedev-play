@@ -1,0 +1,1 @@
+window.MEDVEDEV_ACADEMY_RESCUE_ART={"masha":"assets/startup-webp/aec969f44d64e992.webp","poodle":"assets/startup-webp/0d970f7746e45037.webp","mashaWalk":"assets/startup-webp/d3ca3b96146bc8a1.webp","mashaBody":"assets/startup-webp/efa59a1619fa1bd8.webp","mashaPortrait":"assets/startup-webp/932dc5807af815bf.webp"};

@@ -1,0 +1,1 @@
+window.MEDVEDEV_ACADEMY17_ART={"image":"assets/startup-webp/0fd30cd05428cee2.webp","frames":{"leaderIdle":{"x":16,"y":30,"w":96,"h":92},"leaderWindup":{"x":145,"y":6,"w":93,"h":116},"leaderOpen":{"x":273,"y":45,"w":93,"h":77},"egg":{"x":36,"y":175,"w":55,"h":75},"metalWave":{"x":146,"y":162,"w":92,"h":88},"metalPool":{"x":270,"y":205,"w":99,"h":45}}};

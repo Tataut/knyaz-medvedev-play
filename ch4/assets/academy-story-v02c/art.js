@@ -1,0 +1,1 @@
+window.MEDVEDEV_ACADEMY_STORY_ART={"src":"assets/startup-webp/ace5baf198dd9f5e.webp","frames":{"chair":[20,0,88,128],"shaft":[128,81,128,47],"hollow":[256,36,128,92],"timer":[0,142,128,114],"camp":[128,176,128,80],"splinters":[256,147,128,109]}};

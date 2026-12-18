@@ -1,0 +1,1 @@
+window.MEDVEDEV_ACADEMY8_ART={"floor":"assets/startup-webp/e80d31aa21316d72.webp","rabbit":"assets/startup-webp/fda323ace5d497cb.webp"};

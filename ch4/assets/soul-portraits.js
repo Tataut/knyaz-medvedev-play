@@ -1,0 +1,1 @@
+window.MEDVEDEV_SOUL_PORTRAITS={"chandi-portrait":"assets/startup-webp/2ced428f19b8508f.webp","kali-portrait":"assets/startup-webp/7d559630e96ab9d0.webp"};

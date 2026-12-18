@@ -1,0 +1,1 @@
+window.MEDVEDEV_ROAD_UI_ART={"stone":"assets/startup-webp/8520e6c97f0c956d.webp","abigailPortrait":"assets/startup-webp/d41b266b647952e5.webp"};
