@@ -190,7 +190,11 @@
       if (Object.prototype.hasOwnProperty.call(I18N_OVERRIDES, key)) {
         return formatOverride(I18N_OVERRIDES[key], params);
       }
-      return origT(key, params);
+      const res = origT(key, params);
+      if (typeof res === 'string' && res.includes('гл. 1–3')) {
+        return res.replaceAll('гл. 1–3', 'гл. 1–4');
+      }
+      return res;
     };
     i18n._ch4Patched = true;
   }
@@ -6610,8 +6614,10 @@
   }
 
   // Начисление «Закалки Дороги» после завершения забега и наглядная карточка прогрессии на экране Поражения / Итогов!
+  let lastSettledTemperBanner = null;
+
   function settleRoadTemperOnRunEnd(run) {
-    if (!run || run.chapterId !== CH_ID || run._temperSettled) return;
+    if (!run || (run.chapterId && run.chapterId !== CH_ID) || run._temperSettled) return;
     run._temperSettled = true;
     const cur = readRoadTemper();
     const prevRank = temperRankOf(cur.xp);
@@ -6623,6 +6629,7 @@
     writeRoadTemper(cur);
     const nextRank = temperRankOf(cur.xp);
     run._temperBannerInfo = { prevRank, nextRank, gainXp, totalXp: cur.xp };
+    lastSettledTemperBanner = run._temperBannerInfo;
   }
 
   function injectResultTemperBanner() {
@@ -6633,10 +6640,10 @@
 
     const activeRun = road?._run;
     if (activeRun && activeRun.chapterId && activeRun.chapterId !== CH_ID) return;
-    if (activeRun && activeRun.chapterId === CH_ID && !activeRun._temperSettled) {
+    if (activeRun && !activeRun._temperSettled) {
       settleRoadTemperOnRunEnd(activeRun);
     }
-    const info = activeRun?._temperBannerInfo || null;
+    const info = activeRun?._temperBannerInfo || lastSettledTemperBanner || null;
     const cur = readRoadTemper();
     const rank = info ? info.nextRank : temperRankOf(cur.xp);
     if (rank <= 0 && !info) return;
@@ -6729,6 +6736,7 @@
     get intro() { return I18N_OVERRIDES['common.chapter.moscow-4.intro']; },
     valid: () => true,
     start: (run) => {
+      lastSettledTemperBanner = null;
       road = createWorldState();
       road._run = run;
       run.x = 1800; run.y = 6120;
@@ -6737,6 +6745,7 @@
       applyTemperToRun(run);
     },
     restore: (run) => {
+      lastSettledTemperBanner = null;
       road = createWorldState();
       road._run = run;
       road._prevHeroPos = { x: run.x, y: run.y };
@@ -6745,7 +6754,10 @@
     },
     capture: () => {},
     detach: () => {
-      if (typeof g === 'object' && g && g.chapterId === CH_ID) settleRoadTemperOnRunEnd(g);
+      const targetRun = road?._run || (typeof g === 'object' && g ? g : null);
+      if (targetRun && (!targetRun.chapterId || targetRun.chapterId === CH_ID)) {
+        settleRoadTemperOnRunEnd(targetRun);
+      }
       hideRoadHud();
     },
     ownsEnemy: (e) => !!(e && e.road4Custom),
@@ -6907,22 +6919,30 @@
     }
   }
 
-  bootstrapIntegration();
-  window.addEventListener('DOMContentLoaded', () => {
+  function startCh4Watchers() {
+    if (window.__ch4WatchersStarted) return;
+    window.__ch4WatchersStarted = true;
     ensureCleanCh4Css();
     bootstrapIntegration();
     window.addEventListener('hashchange', updateRoadHud);
     setInterval(() => {
       const summaryEl = document.querySelector('.defeat-summary, .victory-summary');
       if (summaryEl) {
-        if (road?._run && road._run.chapterId === CH_ID && !road._run._temperSettled) {
+        if (road?._run && (!road._run.chapterId || road._run.chapterId === CH_ID) && !road._run._temperSettled) {
           settleRoadTemperOnRunEnd(road._run);
         }
         hideRoadHud();
         injectResultTemperBanner();
-      } else if (typeof state !== 'undefined' && state !== 'play') {
+      } else if (!document.querySelector('canvas#canvas') || document.querySelector('#game.title-mode')) {
         hideRoadHud();
       }
-    }, 250);
-  });
+    }, 220);
+  }
+
+  bootstrapIntegration();
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', startCh4Watchers);
+  } else {
+    startCh4Watchers();
+  }
 })();
