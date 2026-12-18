@@ -1,13 +1,12 @@
-/* Глава 4 «Дорога героя» (v15 · 16-Frame Dedicated Atlases, Catastrophic FX & Ch4 Arsenal Edition)
+/* Глава 4 «Дорога героя» (v18 · TRIZ Edition: Road Momentum, Boss Summon Seals, Elliptical Living Domains, Harm-to-Benefit & Pack Synergies)
    Боевой модуль для движка «Князь Медведев: Слово Рода» 0.44.31+
-   Воплощает все эталоны Глав 1–3 и правки автора:
-   - 14 выделенных 16-кадровых (4×4, 256×256) стабилизированных атласов персонажей и боссов (единый масштаб торса, опора стоп y=230/256);
-   - Новый негуманоидный стрелок Багрового леса — «Багровый Жалоплюй» (шипастый лесной скорпион с зарядом жала, шипом, шлейфом и лужей смолы);
-   - Каноническая сцена спасения Чёрного пса (т.1 гл.14): пёс бьётся под стволом, Белая волчица патрулирует восьмёркой, воет и кусает врагов;
-     после спасения волки держат противоположные фланги (-68° / +68°) с жёсткой сепарацией >=74 px, прыжками по дуге и морозно-огненными FX;
-   - 3 новых умения 4-й главы: «Клинок Дороги» (серпы стали и Слова, срубающие снаряды), «Отпор Слова» (дуговые осколки чипа), «Боевой транс» (пассив + Скользящий шаг);
-   - 6-слойные дороги на карте с бордюрным камнем и канонические зубчатые дорожки телеграфов (#140c10 + волна накала + шевроны >>>, без «Пейнта», кругов и звёзд);
-   - Катастрофические анимации и FX для Хозяина леса, Статуй и Каменной Горгульи, Орков и вожака Толстого. */
+   Воплощает все эталоны Глав 1–3, правки автора и ТРИЗ-улучшения v18:
+   - 14 выделенных 16-кадровых (4×4, 256×256) стабилизированных атласов персонажей и боссов + контрастный контур мраморных врагов на светлом полу;
+   - ТРИЗ #15/#23 «Импульс Дороги» + 3 «Камня Вызова Рубежа» (динамическое сжатие пауз активным боем + вызов Босса по желанию за 2,0 с удержания);
+   - ТРИЗ #3/#30 Живые эллиптические арены 3 Боссов (сплетённые корни с янтарным соком, мраморный вихрь колоннады, орочий круг с канатами и жаровнями — без квадратных заборов);
+   - ТРИЗ #22 «Обратить вред в пользу»: отражение срубленных шипов/перьев обратно в стрелков (×2.8 урона), дружественный урон камнепадов орков по своим, воспламенение луж смолы в очищающий «Багровый пал»;
+   - ТРИЗ #5 Синергии арсенала Гл. 4: «Охотничья Метка Слова» (Отпор Слова + Волчья стая ×1.65), «Хрустальный Вихрь» (Клинок Дороги 3+ и Боевой транс 2+), «Мороз и Пламя» (Волчица + Чёрный пёс);
+   - Пробуждение Фазы II (<50% HP) у всех 3 Боссов и компактная вертикальная «Нить Дороги» для ориентации по 3 землям. */
 (function () {
   'use strict';
 
@@ -46,6 +45,7 @@
   const eliteMasks = {};
   const atlasWhiteMasks = {};
   const atlasEliteMasks = {};
+  const atlasStoneRimMasks = {};
   const groundChunks = new Map();
 
   const ASSET_BASE = (typeof window === 'object' && window.CH4_ASSET_BASE) ? window.CH4_ASSET_BASE : 'assets/ch4/';
@@ -346,14 +346,44 @@
       wv.y += wv.uy * step;
       wv.dist += step;
 
-      // На Ур.3+ срубаем летящие вражеские шипы и каменные перья!
-      if (wv.cutsProj && road && Array.isArray(road.hazards)) {
+      // ТРИЗ #22 («Обратить вред в пользу»): на Ур.3+ серп не просто гасит вражеские шипы и перья, а отражает их обратно в стрелка бирюзово-золотым «Отражением Слова»! На Ур.4+ воспламеняет вражеские лужи смолы в «Багровый пал»!
+      if (road && Array.isArray(road.hazards)) {
         for (let h = road.hazards.length - 1; h >= 0; h--) {
           const hz = road.hazards[h];
-          if ((hz.kind === 'scorpion_bolt' || hz.kind === 'feather_shot') && Math.hypot(hz.x - wv.x, hz.y - wv.y) < wv.halfW * 0.85) {
+          if (wv.cutsProj && (hz.kind === 'scorpion_bolt' || hz.kind === 'feather_shot') && Math.hypot(hz.x - wv.x, hz.y - wv.y) < wv.halfW * 0.88) {
             spawnMaterialParticles(hz.x, hz.y, 'word', 6);
-            addSlashBurst(hz.x, hz.y, wv.ang, 24, 'prism_cast', 0.16);
+            addSlashBurst(hz.x, hz.y, wv.ang, 26, 'prism_cast', 0.18);
+            let backTarget = (hz.foe && hz.foe.hp > 0) ? hz.foe : null;
+            if (!backTarget && Array.isArray(run.enemies)) {
+              let bd = 540;
+              for (const cand of run.enemies) {
+                if (cand && cand.hp > 0) {
+                  const cd = Math.hypot(cand.x - hz.x, cand.y - hz.y);
+                  if (cd < bd) { bd = cd; backTarget = cand; }
+                }
+              }
+            }
+            const rAng = backTarget ? Math.atan2((backTarget.y - 12) - hz.y, backTarget.x - hz.x) : wv.ang;
+            const px0 = hz.x, py0 = hz.y;
             road.hazards.splice(h, 1);
+            road.hazards.push({
+              kind: 'reflected_bolt',
+              x: px0,
+              y: py0,
+              vx: Math.cos(rAng) * 640,
+              vy: Math.sin(rAng) * 640,
+              dmg: Math.max(48, Math.round(wv.dmg * 2.8)),
+              target: backTarget,
+              trail: [],
+              t: 1.35
+            });
+            if (typeof sfx === 'function') sfx('bolt');
+          } else if (wv.lv >= 4 && hz.kind === 'puddle' && !hz.ignited && Math.hypot(hz.x - wv.x, hz.y - wv.y) < wv.halfW * 0.78 + hz.r * 0.6) {
+            hz.ignited = true;
+            hz.t = Math.max(hz.t, 3.2);
+            hz.tick = 0.08;
+            spawnMaterialParticles(hz.x, hz.y - 4, 'word', 5, { speed: 46, life: 0.25 });
+            spawnMaterialParticles(hz.x, hz.y - 4, 'resin', 5, { round: true, speed: 44, vz: 76, life: 0.30 });
           }
         }
       }
@@ -431,6 +461,8 @@
         if (primary && typeof hurtFn === 'function') {
           const mult = primary.road4VulnMult || 1.0;
           hurtFn(primary, Math.round(sh.dmg * mult), 'mirrorblast');
+          // ТРИЗ #5 Синергия «Охотничья Метка Слова»: помечаем опасную цель для Волчьей стаи на 4,2 с!
+          primary._wordMarkUntil = run.t + 4.2;
           if (sh.lv >= 3 && !primary.road4ActBoss) {
             primary.stun = Math.max(primary.stun || 0, 0.55);
             if (primary._r4Anim) primary._r4Anim.windupUntil = 0;
@@ -443,6 +475,7 @@
           for (const foe of foes) {
             if (foe && foe !== primary && foe.hp > 0 && Math.hypot(foe.x - x, foe.y - 12 - y) < splashR) {
               hurtFn(foe, Math.round(splashDmg * (foe.road4VulnMult || 1.0)), 'mirrorblast');
+              if (sh.lv >= 5) foe._wordMarkUntil = run.t + 3.4;
             }
           }
         }
@@ -468,6 +501,13 @@
           for (const foe of foes) {
             if (foe && foe.hp > 0 && Math.hypot(foe.x - run.x, foe.y - run.y) < 105) {
               if (typeof hurtFn === 'function') hurtFn(foe, cutDmg, 'greatsword');
+            }
+          }
+          // ТРИЗ #5 Синергия «Хрустальный Вихрь» (Клинок Дороги 3+ и Боевой транс 2+): каждый «Скользящий шаг» выпускает тройной веер серпов!
+          if ((run.greatsword || 0) >= 3 && tLv >= 2) {
+            const baseA = pickDenseClusterAngle(run, 340 * (run.range || 1));
+            for (const fanOff of [-0.42, 0, 0.42]) {
+              spawnGreatswordWave(run, run.greatsword, baseA + fanOff, fanOff !== 0);
             }
           }
         }
@@ -831,6 +871,11 @@
         { id: 1, y: 4400, x1: 1480, x2: 2120, enterY: 4000, sealY: 3700, state: 'closed' },
         { id: 2, y: 2500, x1: 1380, x2: 2220, enterY: 2380, sealY: 2080, state: 'closed' }
       ],
+      bossSeals: [
+        { stage: 0, actNum: 1, targetClock: 360,  x: 1800, y: 4530, r: 68, hold: 0, used: false, title: 'Вызвать Хозяина леса' },
+        { stage: 1, actNum: 2, targetClock: 720,  x: 1800, y: 2630, r: 68, hold: 0, used: false, title: 'Вызвать Каменную Горгулью' },
+        { stage: 2, actNum: 3, targetClock: 1080, x: 1800, y: 980,  r: 68, hold: 0, used: false, title: 'Вызвать вожака Толстого' }
+      ],
       dogEvent: {
         x: 1800, y: 5620, progress: 0, rescued: false, active: false,
         wolfX: 1742, wolfY: 5636, wolfDist: 0, wolfFlip: false,
@@ -1020,6 +1065,25 @@
     return st;
   }
 
+  // ТРИЗ #15/#23 «Импульс Дороги»: активный бой динамически сжимает паузы таймера, не перескакивая вехи сундука и Боссов!
+  function advanceRoadMomentum(sec) {
+    if (!road || road.clockPaused || road.actBoss || sec <= 0) return;
+    const bossAt = road.stage === 0 ? 360 : (road.stage === 1 ? 720 : 1080);
+    const cap = bossAt - 1.5;
+    if (road.clock < cap) {
+      road.clock = Math.min(cap, road.clock + sec);
+    }
+  }
+
+  function isInsideBossPen(pen, x, y, pad = 0) {
+    if (!pen) return true;
+    const rx = Math.max(110, (pen.rx || pen.size * 0.5) - pad);
+    const ry = Math.max(110, (pen.ry || pen.size * 0.46) - pad);
+    const ndx = (x - pen.x) / rx;
+    const ndy = (y - pen.y) / ry;
+    return (ndx * ndx + ndy * ndy) <= 1.0;
+  }
+
   // 5. ДВУХСЛОЙНАЯ ФИЗИКА И КАСАНИЕ ОБЪЕКТОВ
   function walkClear(x, y, r = 12) {
     if (!Number.isFinite(x + y)) return false;
@@ -1032,9 +1096,8 @@
     for (const gt of road.gates) {
       if (gt.state !== 'open' && Math.abs(y - gt.y) < r + 15 && x >= gt.x1 - 50 && x <= gt.x2 + 50) return false;
     }
-    if (road.pen) {
-      const half = road.pen.size * 0.5 - r;
-      if (x < road.pen.x - half || x > road.pen.x + half || y < road.pen.y - half || y > road.pen.y + half) return false;
+    if (road.pen && !isInsideBossPen(road.pen, x, y, r)) {
+      return false;
     }
     for (const t of road.trunks) if (Math.hypot(x - t.x, y - t.y) < r + t.r) return false;
     for (const gObj of road.giants) if (!gObj.awake && !gObj.defeated && Math.hypot(x - gObj.x, y - gObj.y) < r + gObj.r) return false;
@@ -1683,6 +1746,152 @@
     }
     ctx.restore();
 
+    // Камни Вызова Рубежа (ТРИЗ #15/#23: игрок у арки может вызвать Босса земли сразу за 2,0 с удержания, не ожидая таймер!)
+    if (!road.actBoss && !road.clockPaused && Array.isArray(road.bossSeals)) {
+      for (const sl of road.bossSeals) {
+        if (sl.used || sl.stage !== road.stage) continue;
+        ctx.save();
+        const pulse = 1 + Math.sin(t * 3.4) * 0.035;
+        // Мягкое свечение швов Слова вокруг восьмигранной дорожной плиты (строго архитектурная каменная плита со стрелами >>>, без рун и оккультизма!)
+        const gPlinth = ctx.createRadialGradient(sl.x, sl.y, 10, sl.x, sl.y, sl.r * 1.28 * pulse);
+        gPlinth.addColorStop(0, 'rgba(140, 218, 226, 0.34)');
+        gPlinth.addColorStop(0.65, 'rgba(213, 173, 90, 0.18)');
+        gPlinth.addColorStop(1, 'rgba(213, 173, 90, 0)');
+        ctx.fillStyle = gPlinth;
+        ctx.beginPath(); ctx.ellipse(sl.x, sl.y, sl.r * 1.28 * pulse, sl.r * 0.96 * pulse, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Тёсаная каменная межевая плита Дороги с фаской и тенью (органично вписана в брусчатку тропы!)
+        ctx.translate(sl.x, sl.y);
+        ctx.fillStyle = 'rgba(14, 16, 20, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(2, 4, sl.r * 0.70, sl.r * 0.50, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const gStone = ctx.createLinearGradient(0, -sl.r * 0.48, 0, sl.r * 0.48);
+        gStone.addColorStop(0, 'rgba(76, 74, 80, 0.94)');
+        gStone.addColorStop(0.55, 'rgba(48, 49, 56, 0.95)');
+        gStone.addColorStop(1, 'rgba(32, 34, 40, 0.96)');
+        ctx.fillStyle = gStone;
+        ctx.strokeStyle = '#1b1d22';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+          const px = Math.cos(a) * sl.r * 0.66;
+          const py = Math.sin(a) * sl.r * 0.47;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Инкрустированный бронзово-бирюзовый кант и два шеврона рубежа (>>> вверх к арке)
+        ctx.strokeStyle = sl.hold > 0 ? '#8cdae2' : 'rgba(218, 180, 102, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+          const px = Math.cos(a) * sl.r * 0.54;
+          const py = Math.sin(a) * sl.r * 0.38;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        for (let cIdx = 0; cIdx < 2; cIdx++) {
+          const cyOff = 7 - cIdx * 10 - ((t * 12) % 6) * 0.3;
+          ctx.strokeStyle = cIdx === 0 ? '#8cdae2' : '#ffe6a3';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-12, cyOff + 5);
+          ctx.lineTo(0, cyOff - 4);
+          ctx.lineTo(12, cyOff + 5);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (sl.hold > 0) {
+          drawPushArc(ctx, sl.x, sl.y, 38, sl.hold / 2.0);
+        }
+      }
+    }
+
+    // ТРИЗ #3/#30 Живое природное кольцо арены активного Босса (вместо квадратного забора из 44 копий!)
+    if (road.pen) {
+      const pen = road.pen;
+      const rx = pen.rx || pen.size * 0.5;
+      const ry = pen.ry || pen.size * 0.46;
+      ctx.save();
+      if (pen.style === 'thorn') {
+        // Сплетённый вал живых багровых корней с пульсирующими прожилками древесного сока
+        for (let ring = 0; ring < 2; ring++) {
+          ctx.strokeStyle = ring === 0 ? 'rgba(34, 14, 20, 0.86)' : 'rgba(124, 38, 52, 0.72)';
+          ctx.lineWidth = ring === 0 ? 18 : 7;
+          ctx.beginPath();
+          for (let s = 0; s <= 64; s++) {
+            const a = (s / 64) * Math.PI * 2;
+            const wob = Math.sin(a * 9 + ring * 1.7) * 8 + Math.cos(a * 5 - t * 1.6) * 3;
+            const px = pen.x + Math.cos(a) * (rx + wob);
+            const py = pen.y + Math.sin(a) * (ry + wob * 0.8);
+            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        // Светящиеся янтарно-алые капли сока вдоль корневого вала
+        for (let k = 0; k < 20; k++) {
+          const a = (k / 20) * Math.PI * 2 + Math.sin(t + k) * 0.02;
+          const px = pen.x + Math.cos(a) * rx;
+          const py = pen.y + Math.sin(a) * ry;
+          ctx.fillStyle = (k % 2 === 0) ? 'rgba(255, 174, 96, 0.65)' : 'rgba(224, 68, 84, 0.62)';
+          ctx.beginPath(); ctx.ellipse(px, py, 6, 2.5, a + Math.PI * 0.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (pen.style === 'marble') {
+        // Изящный бордюр ротонды из тёмного порфира и бегущие по дуге серебристые ленты рассечения ветра Горгульи
+        ctx.strokeStyle = 'rgba(58, 48, 58, 0.72)';
+        ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.ellipse(pen.x, pen.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(244, 236, 238, 0.75)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.ellipse(pen.x, pen.y, rx - 3, ry - 3, 0, 0, Math.PI * 2); ctx.stroke();
+        for (let wIdx = 0; wIdx < 6; wIdx++) {
+          const a0 = t * 1.35 + (wIdx / 6) * Math.PI * 2;
+          ctx.strokeStyle = (wIdx % 2 === 0) ? 'rgba(224, 79, 95, 0.55)' : 'rgba(255, 255, 255, 0.65)';
+          ctx.lineWidth = 3.0;
+          ctx.beginPath();
+          ctx.ellipse(pen.x, pen.y, rx + 5, ry + 5, 0, a0, a0 + 0.42);
+          ctx.stroke();
+        }
+      } else {
+        // Орочий боевой круг: мягкая вытоптанная песчаная бровка + одиночные тугие канаты с тенью между валунами и жаровнями
+        ctx.strokeStyle = 'rgba(72, 52, 34, 0.22)';
+        ctx.lineWidth = 26;
+        ctx.beginPath(); ctx.ellipse(pen.x, pen.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+        const posts = 12;
+        for (let k = 0; k < posts; k++) {
+          const a1 = (k / posts) * Math.PI * 2;
+          const a2 = ((k + 1) / posts) * Math.PI * 2;
+          const x1 = pen.x + Math.cos(a1) * rx, y1 = pen.y + Math.sin(a1) * ry - 12;
+          const x2 = pen.x + Math.cos(a2) * rx, y2 = pen.y + Math.sin(a2) * ry - 12;
+          const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5 + 10;
+          // Мягкая тень каната на песке
+          ctx.strokeStyle = 'rgba(28, 20, 14, 0.24)';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.moveTo(x1, y1 + 12); ctx.quadraticCurveTo(mx, my + 12, x2, y2 + 12); ctx.stroke();
+          // Просмолённый канат
+          ctx.strokeStyle = '#5c422a';
+          ctx.lineWidth = 4.2;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+          ctx.strokeStyle = '#8e6b48';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x1, y1 - 1); ctx.quadraticCurveTo(mx, my - 1, x2, y2 - 1); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     // Светлое мшистое пятно спасения Чёрного пса (активно сразу при подходе на Поляну Волчицы!)
     const de = road.dogEvent;
     if (!de.rescued && road.stage === 0) {
@@ -1788,19 +1997,42 @@
     // Дорожки телеграфов стрелков, элит, корней, бурелома и стай горгулят
     for (const hz of road.hazards) {
       if (hz.kind === 'puddle') {
-        const gPud = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.r);
-        gPud.addColorStop(0, 'rgba(176, 48, 64, 0.72)');
-        gPud.addColorStop(0.62, 'rgba(116, 36, 48, 0.52)');
-        gPud.addColorStop(1, 'rgba(64, 20, 28, 0)');
-        ctx.fillStyle = gPud;
-        ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r, hz.r * 0.74, 0, 0, Math.PI * 2); ctx.fill();
-        // Пузырьки едкой багрово-янтарной смолы Жалоплюя
-        for (let bIdx = 0; bIdx < 3; bIdx++) {
-          const ph = (t * 2.2 + bIdx * 0.33 + hz.x * 0.01) % 1;
-          ctx.fillStyle = `rgba(255, 184, 110, ${(1 - ph) * 0.65})`;
-          ctx.beginPath();
-          ctx.arc(hz.x + Math.cos(bIdx * 2.3) * hz.r * 0.42, hz.y + Math.sin(bIdx * 2.3) * hz.r * 0.3, 2 + ph * 3.5, 0, Math.PI * 2);
-          ctx.fill();
+        if (hz.ignited) {
+          // ТРИЗ #22 «Багровый пал»: воспламенённая смола больше не вредит Мише, а выжигает врагов золотисто-бирюзовым жаром!
+          const gFire = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.r * 1.08);
+          gFire.addColorStop(0, 'rgba(255, 240, 168, 0.84)');
+          gFire.addColorStop(0.52, 'rgba(255, 134, 56, 0.66)');
+          gFire.addColorStop(0.84, 'rgba(140, 218, 226, 0.34)');
+          gFire.addColorStop(1, 'rgba(140, 218, 226, 0)');
+          ctx.fillStyle = gFire;
+          ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r * 1.06, hz.r * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+          for (let fIdx = 0; fIdx < 5; fIdx++) {
+            const ph = (t * 3.4 + fIdx * 0.21 + hz.x * 0.01) % 1;
+            const fx = hz.x + Math.cos(fIdx * 1.3 + t * 2) * hz.r * 0.48;
+            const fy = hz.y + Math.sin(fIdx * 1.7) * hz.r * 0.28 - ph * 18;
+            ctx.fillStyle = (fIdx % 2 === 0) ? `rgba(255, 226, 132, ${(1 - ph) * 0.88})` : `rgba(140, 218, 226, ${(1 - ph) * 0.78})`;
+            ctx.beginPath();
+            ctx.moveTo(fx - 4, fy + 6);
+            ctx.lineTo(fx, fy - 7 - ph * 6);
+            ctx.lineTo(fx + 4, fy + 6);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          const gPud = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.r);
+          gPud.addColorStop(0, 'rgba(176, 48, 64, 0.72)');
+          gPud.addColorStop(0.62, 'rgba(116, 36, 48, 0.52)');
+          gPud.addColorStop(1, 'rgba(64, 20, 28, 0)');
+          ctx.fillStyle = gPud;
+          ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r, hz.r * 0.74, 0, 0, Math.PI * 2); ctx.fill();
+          // Пузырьки едкой багрово-янтарной смолы Жалоплюя
+          for (let bIdx = 0; bIdx < 3; bIdx++) {
+            const ph = (t * 2.2 + bIdx * 0.33 + hz.x * 0.01) % 1;
+            ctx.fillStyle = `rgba(255, 184, 110, ${(1 - ph) * 0.65})`;
+            ctx.beginPath();
+            ctx.arc(hz.x + Math.cos(bIdx * 2.3) * hz.r * 0.42, hz.y + Math.sin(bIdx * 2.3) * hz.r * 0.3, 2 + ph * 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       } else if (hz.kind === 'smear') {
         const p = 1.0 - (hz.windup / hz.maxW);
@@ -1918,10 +2150,11 @@
     ctx.save();
     if (opts?.alpha !== undefined && opts.alpha < 0.999) ctx.globalAlpha = opts.alpha;
 
-    // Контактная тень на земле (сжимается при прыжке/полёте на высоте z!)
+    // Контактная тень на земле (сжимается при прыжке/полёте на высоте z; усилена для белых мраморных врагов на светлом полу!)
     if (opts?.shadow !== false) {
       const shScale = Math.max(0.45, 1 - z / 160);
-      ctx.fillStyle = `rgba(14, 18, 22, ${0.38 * shScale})`;
+      const baseAlpha = opts?.stoneRim ? 0.50 : 0.38;
+      ctx.fillStyle = `rgba(14, 18, 24, ${baseAlpha * shScale})`;
       ctx.beginPath();
       ctx.ellipse(
         x + 1,
@@ -1947,6 +2180,17 @@
         for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) {
           ctx.drawImage(em, sxCell, syCell, ATLAS_CELL, ATLAS_CELL, dx + ox, dy + oy, cellDrawSize, cellDrawSize);
         }
+      }
+    } else if (opts?.stoneRim) {
+      // ТРИЗ #32 Оптический контраст: тонкий порфирово-графитовый силуэтный кант отделяет белые мраморные статуи от светлого пола Стеклянного двора!
+      const sm = getTintMask(atlasName, '#2b2433', atlasStoneRimMasks);
+      if (sm) {
+        ctx.save();
+        ctx.globalAlpha *= 0.62;
+        for (const [ox, oy] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) {
+          ctx.drawImage(sm, sxCell, syCell, ATLAS_CELL, ATLAS_CELL, dx + ox, dy + oy, cellDrawSize, cellDrawSize);
+        }
+        ctx.restore();
       }
     }
 
@@ -2190,7 +2434,7 @@
     }
     for (const sp of road.springs) {
       if (!inView(sp.x, sp.y)) continue;
-      const sleeping = road.pen && Math.abs(sp.x - road.pen.x) < road.pen.size * 0.5 && Math.abs(sp.y - road.pen.y) < road.pen.size * 0.5;
+      const sleeping = road.pen && isInsideBossPen(road.pen, sp.x, sp.y, 0);
       const ready = sp.cd <= 0 && !sleeping;
       list.push({
         depth: sp.y - 12,
@@ -2201,6 +2445,24 @@
           });
         }
       });
+    }
+
+    // Подпись над Камнем Вызова Рубежа при приближении к арке
+    if (!road.actBoss && !road.clockPaused && Array.isArray(road.bossSeals)) {
+      for (const sl of road.bossSeals) {
+        if (sl.used || sl.stage !== road.stage || !inView(sl.x, sl.y)) continue;
+        if (Math.hypot(hx - sl.x, hy - sl.y) < 300) {
+          list.push({
+            depth: sl.y + 2,
+            draw: () => {
+              const txt = sl.hold > 0.05
+                ? (`${sl.title}... ${Math.min(100, Math.round((sl.hold / 2.0) * 100))}%`)
+                : (`Камень Рубежа · Удержи 2 с — ${sl.title}!`);
+              drawWorldBadge(ctx, sl.x, sl.y - 44, txt, '#8cdae2', '#e9fcff');
+            }
+          });
+        }
+      }
     }
 
     // 6. ЖИВАЯ КНИЖНАЯ СЦЕНА СПАСЕНИЯ ЧЁРНОГО ПСА И БЕЛОЙ ВОЛЧИЦЫ (Чёрный пёс чётко виден под стволом, Волчица обходит по дуге спереди!)
@@ -2459,6 +2721,41 @@
             drawSpriteCentered(ctx, 'proj_feather', hz.x, hz.y - 14, 42, { rot: ang + Math.PI * 0.25, shadow: false, anchorY: 0.5 });
           }
         });
+      } else if (hz.kind === 'reflected_bolt' && inView(hz.x, hz.y)) {
+        const ang = Math.atan2(hz.vy, hz.vx);
+        list.push({
+          depth: hz.y + 22,
+          draw: () => {
+            if (hz.trail && hz.trail.length > 1) {
+              for (let k = 0; k < hz.trail.length - 1; k++) {
+                const p0 = hz.trail[k], p1 = hz.trail[k + 1];
+                const r = 1 - k / hz.trail.length;
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = k < 2 ? `rgba(255, 232, 152, ${0.90 * r})` : `rgba(140, 218, 226, ${0.80 * r})`;
+                ctx.lineWidth = Math.max(2, 9.5 * r);
+                ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+                ctx.restore();
+              }
+            }
+            ctx.save();
+            ctx.translate(hz.x, hz.y);
+            ctx.rotate(ang);
+            ctx.fillStyle = '#12262e';
+            ctx.beginPath();
+            ctx.moveTo(20, 0); ctx.lineTo(-4, -7); ctx.lineTo(-14, 0); ctx.lineTo(-4, 7); ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#8cdae2';
+            ctx.beginPath();
+            ctx.moveTo(18, 0); ctx.lineTo(-2, -4.8); ctx.lineTo(-10, 0); ctx.lineTo(-2, 4.8); ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#fff9de';
+            ctx.beginPath();
+            ctx.moveTo(15, 0); ctx.lineTo(1, -2.2); ctx.lineTo(-4, 0); ctx.lineTo(1, 2.2); ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        });
       }
     }
 
@@ -2534,33 +2831,82 @@
   }
 
   function addPenActors(ctx, pen, list, vx0, vx1, vy0, vy1) {
-    const half = pen.size * 0.5;
-    const xL = pen.x - half, xR = pen.x + half, yT = pen.y - half, yB = pen.y + half;
-    const step = 84;
-    let idx = 0;
-    const drawPost = (px, py, horizontal) => {
-      idx++;
-      if (px < vx0 || px > vx1 || py < vy0 || py > vy1) return;
-      const flip = (idx % 2 === 0);
+    // ТРИЗ #3/#30: 12 живых природных опор по эллиптической дуге арены вместо квадратного забора из 44 штампованных спрайтов!
+    const rx = pen.rx || pen.size * 0.5;
+    const ry = pen.ry || pen.size * 0.46;
+    const nowS = performance.now() * 0.001;
+    const posts = 12;
+    for (let k = 0; k < posts; k++) {
+      const a = (k / posts) * Math.PI * 2;
+      const px = pen.x + Math.cos(a) * rx;
+      const py = pen.y + Math.sin(a) * ry;
+      if (px < vx0 || px > vx1 || py < vy0 || py > vy1) continue;
+      const flip = (k % 2 === 0);
+      const upperHalf = Math.sin(a) < 0.15;
       list.push({
         depth: py,
         draw: () => {
           if (pen.style === 'thorn') {
-            const spr = (idx % 3 === 0) ? 'prop_deadwood' : 'prop_fallen_log';
-            drawSpriteCentered(ctx, spr, px, py + 6, spr === 'prop_deadwood' ? 104 : 88, {
-              flipX: flip, rot: horizontal ? 0 : (flip ? 0.35 : -0.35), anchorY: 0.78
-            });
+            if (upperHalf && k % 2 === 0) {
+              const sway = Math.sin(nowS * 1.9 + k) * 4;
+              drawSpriteCentered(ctx, 'prop_tree', px, py + 8, 154, { flipX: flip, anchorY: 0.90, windSway: sway });
+            } else {
+              const spr = (k % 2 === 0) ? 'prop_deadwood' : 'prop_fallen_log';
+              drawSpriteCentered(ctx, spr, px, py + 6, spr === 'prop_deadwood' ? 108 : 92, {
+                flipX: flip, rot: Math.cos(a) * 0.18, anchorY: 0.80
+              });
+            }
           } else if (pen.style === 'marble') {
-            drawSpriteCentered(ctx, 'prop_column_broken', px, py + 8, 82, { flipX: flip, anchorY: 0.84 });
+            const tall = upperHalf && (k % 3 === 0);
+            drawSpriteCentered(ctx, tall ? 'prop_column' : 'prop_column_broken', px, py + 8, tall ? 138 : 84 + (k % 2) * 10, {
+              flipX: flip, anchorY: tall ? 0.91 : 0.84
+            });
           } else {
-            const spr = (idx % 4 === 0) ? 'prop_cauldron_tipped' : 'prop_reef';
-            drawSpriteCentered(ctx, spr, px, py + 8, spr === 'prop_reef' ? 86 : 74, { flipX: flip, anchorY: 0.82 });
+            if (k % 2 === 1) {
+              // Пылающая железная жаровня орочьего круга боя с живым языком огня!
+              ctx.save();
+              ctx.translate(px, py);
+              ctx.fillStyle = 'rgba(14, 16, 20, 0.36)';
+              ctx.beginPath(); ctx.ellipse(0, 4, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+              // Тренога и кованая чаша жаровни
+              ctx.strokeStyle = '#1d1917'; ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.moveTo(-12, 4); ctx.lineTo(-7, -14);
+              ctx.moveTo(12, 4); ctx.lineTo(7, -14);
+              ctx.moveTo(0, 5); ctx.lineTo(0, -14);
+              ctx.stroke();
+              ctx.fillStyle = '#2d2522';
+              ctx.strokeStyle = '#161210';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(-17, -22); ctx.lineTo(17, -22); ctx.lineTo(11, -11); ctx.lineTo(-11, -11); ctx.closePath();
+              ctx.fill(); ctx.stroke();
+              // Живое пламя в чаше жаровни
+              const flick = Math.sin(nowS * 14 + k * 2.1) * 4;
+              const gBraz = ctx.createRadialGradient(0, -26, 3, 0, -28, 34);
+              gBraz.addColorStop(0, 'rgba(255, 240, 170, 0.95)');
+              gBraz.addColorStop(0.5, 'rgba(255, 118, 44, 0.65)');
+              gBraz.addColorStop(1, 'rgba(255, 90, 30, 0)');
+              ctx.fillStyle = gBraz;
+              ctx.beginPath(); ctx.arc(0, -28, 34, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#ff7d36';
+              ctx.beginPath();
+              ctx.moveTo(-11, -21); ctx.quadraticCurveTo(-8, -38, flick * 0.6, -46 - Math.abs(flick));
+              ctx.quadraticCurveTo(9, -36, 11, -21); ctx.closePath();
+              ctx.fill();
+              ctx.fillStyle = '#fff0aa';
+              ctx.beginPath();
+              ctx.moveTo(-6, -21); ctx.quadraticCurveTo(-3, -32, flick * 0.4, -36);
+              ctx.quadraticCurveTo(5, -31, 6, -21); ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            } else {
+              drawSpriteCentered(ctx, 'prop_reef', px, py + 8, 92, { flipX: flip, anchorY: 0.82 });
+            }
           }
         }
       });
-    };
-    for (let x = xL; x <= xR; x += step) { drawPost(x, yT, true); drawPost(x, yB, true); }
-    for (let y = yT + step; y < yB; y += step) { drawPost(xL, y, false); drawPost(xR, y, false); }
+    }
   }
 
   function drawGoalArrowOverlay(ctx, cam, w, h, hx, hy) {
@@ -2584,6 +2930,13 @@
               target = { x: ca.x, y: ca.y, label: ca.state === 'unlocked' ? 'Открытый Тайник!' : 'Тайник Рода', col: '#8cdae2' };
               break;
             }
+          }
+        }
+        if (!target && !road.clockPaused && Array.isArray(road.bossSeals)) {
+          const sl = road.bossSeals.find(s => !s.used && s.stage === road.stage);
+          const actElapsed = road.clock - road.stage * 360;
+          if (sl && (Math.hypot(sl.x - hx, sl.y - hy) < 760 || actElapsed >= 165)) {
+            target = { x: sl.x, y: sl.y, label: sl.title, col: '#ffe7a8' };
           }
         }
       }
@@ -2639,14 +2992,14 @@
     snag:          { atlas: 'atlas_snag',          size: 84,  stride: 10, mat: 'wood',  slashKind: 'foe_bark',  slashR: 26 },
     spitter:       { atlas: 'atlas_scorpion',      size: 96,  stride: 9,  mat: 'resin', slashKind: 'foe_bark',  slashR: 28 },
     elite_stump:   { atlas: 'atlas_stump',         size: 158, stride: 15, mat: 'wood',  slashKind: 'foe_bark',  slashR: 44, elite: true },
-    idol:          { atlas: 'atlas_statue',        size: 98,  stride: 11, mat: 'stone', slashKind: 'foe_stone', slashR: 30 },
-    chick:         { atlas: 'atlas_chick',         size: 86,  stride: 12, mat: 'stone', slashKind: 'foe_stone', slashR: 24, flier: true },
+    idol:          { atlas: 'atlas_statue',        size: 98,  stride: 11, mat: 'stone', slashKind: 'foe_stone', slashR: 30, stoneRim: true },
+    chick:         { atlas: 'atlas_chick',         size: 86,  stride: 12, mat: 'stone', slashKind: 'foe_stone', slashR: 24, flier: true, stoneRim: true },
     elite_guest:   { atlas: 'atlas_guest',         size: 164, stride: 15, mat: 'stone', slashKind: 'foe_stone', slashR: 48, elite: true },
     orc:           { atlas: 'atlas_orc',           size: 102, stride: 11, mat: 'orc',   slashKind: 'foe_orc',   slashR: 34 },
     thrower:       { atlas: 'atlas_thrower',       size: 98,  stride: 11, mat: 'orc',   slashKind: 'foe_orc',   slashR: 28 },
     elite_glutton: { atlas: 'atlas_glutton',       size: 170, stride: 16, mat: 'orc',   slashKind: 'boss_maul', slashR: 50, elite: true },
     boss_forest:   { atlas: 'atlas_boss_forest',   size: 258, stride: 18, mat: 'wood',  slashKind: 'foe_bark',  slashR: 72 },
-    boss_gargoyle: { atlas: 'atlas_boss_gargoyle', size: 236, stride: 18, mat: 'stone', slashKind: 'foe_stone', slashR: 64, flier: true },
+    boss_gargoyle: { atlas: 'atlas_boss_gargoyle', size: 236, stride: 18, mat: 'stone', slashKind: 'foe_stone', slashR: 64, flier: true, stoneRim: true },
     boss_fat:      { atlas: 'atlas_boss_fat',      size: 242, stride: 18, mat: 'orc',   slashKind: 'boss_maul', slashR: 76 }
   };
 
@@ -2755,6 +3108,10 @@
         age: 0
       });
       spawnMaterialParticles(e.x, e.y - 14, spec.mat, e.road4ActBoss ? 18 : (e.elite ? 12 : 8));
+    }
+
+    if (!e.road4ActBoss) {
+      advanceRoadMomentum(e.elite ? 30 : 0.42);
     }
 
     if (e.elite && g && (g.t - road.lastCheerAt >= 24)) {
@@ -2869,20 +3226,20 @@
         const p = 1 - (e.diveTimer / 1.5);
         const coilFrame = p < 0.5 ? 8 : 9;
         return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', coilFrame, e.x, e.y + 10, 238, {
-          flipX: e.ux < 0, z: 42 + p * 12, whiteFlash: flash
+          flipX: e.ux < 0, z: 42 + p * 12, whiteFlash: flash, stoneRim: true
         });
       }
       if (e.diveState === 'dive') {
         const ang = Math.atan2(e.uy, e.ux);
         drawCrescentSlash(ctx, e.x + e.ux * 28, e.y - 20 + e.uy * 28, ang, 78, 20, 'rgba(24,18,22,0.42)', '#e2dad6', '#ffffff', 0.86);
         return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', 10, e.x, e.y + 10, 246, {
-          flipX: e.ux < 0, z: 18, whiteFlash: flash
+          flipX: e.ux < 0, z: 18, whiteFlash: flash, stoneRim: true
         });
       }
       const flapFrame = (a.windupUntil > nowS) ? 8 : (a.strikeUntil > nowS ? 10 : (2 + (Math.floor(nowS * 11.5) % 6)));
       const hoverZ = 32 + Math.sin(nowS * 4.8) * 8;
       return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', flapFrame, e.x, e.y + 10, 238, {
-        flipX: heroX < e.x, z: hoverZ, whiteFlash: flash
+        flipX: heroX < e.x, z: hoverZ, whiteFlash: flash, stoneRim: true
       });
     }
 
@@ -2971,8 +3328,32 @@
     const ok = drawAtlasFrame(ctx, spec.atlas, frame, drawX, e.y + 6, spec.size * scaleMult, {
       flipX: a.flip, sx, sy, z, rot: pose.tilt, alpha,
       whiteFlash: flash,
-      eliteOutline: !!(spec.elite || e.elite || e.cacheGuard)
+      eliteOutline: !!(spec.elite || e.elite || e.cacheGuard),
+      stoneRim: !!spec.stoneRim
     });
+
+    // ТРИЗ #5 «Охотничья Метка Слова» (строгие угловые скобки < > бирюзы и золота — прицел для рывка Волчьей стаи, без звёзд и кругов!)
+    if (e._wordMarkUntil && typeof g === 'object' && g && g.t < e._wordMarkUntil) {
+      const mPulse = Math.sin(nowS * 10) * 2.5;
+      const hw = (spec.elite ? 24 : 16) + mPulse;
+      const cyM = e.y - (spec.elite ? 42 : 28) - z;
+      ctx.save();
+      ctx.strokeStyle = '#8cdae2';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(drawX - hw + 5, cyM - 7); ctx.lineTo(drawX - hw, cyM); ctx.lineTo(drawX - hw + 5, cyM + 7);
+      ctx.moveTo(drawX + hw - 5, cyM - 7); ctx.lineTo(drawX + hw, cyM); ctx.lineTo(drawX + hw - 5, cyM + 7);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffe59c';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(drawX, cyM - 10); ctx.lineTo(drawX, cyM - 5);
+      ctx.moveTo(drawX, cyM + 5);  ctx.lineTo(drawX, cyM + 10);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Заряд янтарно-багрового жала у «Багрового Жалоплюя» на пике замаха (кадры 8 и 9)!
     if (e.road4Kind === 'spitter' && a.windupUntil > nowS) {
@@ -3064,6 +3445,10 @@
   function launchActBoss(num) {
     if (!road || !g) return;
     road.clockPaused = true;
+    if (Array.isArray(road.bossSeals)) {
+      const sl = road.bossSeals.find(s => s.actNum === num);
+      if (sl) { sl.used = true; sl.hold = 0; }
+    }
     setCameraZoom(1.18);
     triggerBossMicroShake();
     if (typeof sfx === 'function') sfx('waveBig');
@@ -3075,7 +3460,7 @@
         if (d < bd) { bd = d; best = gi; }
       }
       best.awake = true;
-      road.pen = { x: best.x, y: best.y, size: 840, style: 'thorn' };
+      road.pen = { x: best.x, y: best.y, rx: 435, ry: 400, size: 870, style: 'thorn' };
       g.x = best.x - 175; g.y = best.y + 45;
       settleEntity(g, 12);
 
@@ -3084,7 +3469,7 @@
         Object.assign(boss, {
           name: 'Хозяин леса', giant: best,
           breathCd: 1.9, rootsCd: 0.48, seedCd: 3.1,
-          breathWindup: 0, breathMax: 2.6, slamUntil: 0
+          breathWindup: 0, breathMax: 2.6, slamUntil: 0, phase2Awoken: false
         });
         road.actBoss = boss;
         spawnMaterialParticles(best.x, best.y - 24, 'wood', 16);
@@ -3097,7 +3482,7 @@
         const d = Math.hypot(g.x - rt.x, g.y - rt.y);
         if (d < bd) { bd = d; best = rt; }
       }
-      road.pen = { x: best.x, y: best.y, size: 900, style: 'marble' };
+      road.pen = { x: best.x, y: best.y, rx: 460, ry: 425, size: 920, style: 'marble' };
       g.x = best.x - 165; g.y = best.y + 35;
       settleEntity(g, 12);
 
@@ -3106,7 +3491,7 @@
         Object.assign(boss, {
           name: 'Каменная Горгулья', rotunda: best,
           diveState: 'hover', diveTimer: 0.95, ux: -1, uy: 0.2, diveDist: 0,
-          stunT: 0, volleyCd: 0.16, gustAcc: 0
+          stunT: 0, volleyCd: 0.16, gustAcc: 0, phase2Awoken: false
         });
         road.actBoss = boss;
         spawnMaterialParticles(best.x + 25, best.y - 20, 'stone', 16);
@@ -3119,7 +3504,7 @@
         if (d < bd) { bd = d; best = cp; }
       }
       best.cauldrons.forEach(c => { c.boiling = true; c.cd = 0; c.push = 0; });
-      road.pen = { x: best.x, y: best.y, size: 900, style: 'orc' };
+      road.pen = { x: best.x, y: best.y, rx: 460, ry: 425, size: 920, style: 'orc' };
       g.x = best.x - 165; g.y = best.y + 115;
       settleEntity(g, 12);
 
@@ -3128,7 +3513,7 @@
         Object.assign(boss, {
           name: 'Толстый', camp: best,
           meal66: false, meal33: false, eatingTarget: null, eatT: 0, drinkingNow: false,
-          hungryT: 0, restT: 0, jumpingHidden: false,
+          hungryT: 0, restT: 0, jumpingHidden: false, phase2Awoken: false,
           bellyCd: 1.85, cleaveCd: 0.45, throwCd: 3.1, barrageCd: 4.2
         });
         road.actBoss = boss;
@@ -3307,11 +3692,20 @@
       }
     }
 
-    // 3. Поверхности
+    // 3. Поверхности (воспламенённые лужи «Багрового пала» больше НЕ замедляют Мишу, а Дракоша поджигает близкие лужи смолы!)
     let slow = false;
     if (g.y < 680) slow = true;
+    const hasDragon = (g.dragon || 0) > 0;
     for (const hz of road.hazards) {
-      if (hz.kind === 'puddle' && Math.hypot(g.x - hz.x, g.y - hz.y) < hz.r) slow = true;
+      if (hz.kind === 'puddle') {
+        if (!hz.ignited && hasDragon && Math.hypot(g.x - hz.x, g.y - hz.y) < 135) {
+          hz.ignited = true;
+          hz.t = Math.max(hz.t, 3.2);
+          hz.tick = 0.08;
+          spawnMaterialParticles(hz.x, hz.y - 4, 'resin', 5, { round: true, speed: 42, vz: 72, life: 0.28 });
+        }
+        if (!hz.ignited && Math.hypot(g.x - hz.x, g.y - hz.y) < hz.r) slow = true;
+      }
       if (hz.kind === 'roots' && hz.active && distSeg(g.x, g.y, hz.x1, hz.y1, hz.x2, hz.y2) < hz.w * 0.5) slow = true;
     }
     if (slow && road._prevHeroPos) {
@@ -3324,10 +3718,30 @@
     const heroMoveLen = Math.hypot(heroMoveDx, heroMoveDy);
     road._prevHeroPos = { x: g.x, y: g.y };
 
+    // Камни Вызова Рубежа: 2,0 с удержания на восьмигранной плите вызывают Босса текущей земли по желанию игрока!
+    if (!road.actBoss && !road.clockPaused && Array.isArray(road.bossSeals)) {
+      for (const sl of road.bossSeals) {
+        if (sl.used || sl.stage !== road.stage) continue;
+        if (Math.hypot(g.x - sl.x, g.y - sl.y) <= sl.r + 10) {
+          sl.hold += dt;
+          if (Math.random() < 0.32) spawnMaterialParticles(sl.x, sl.y - 4, 'word', 1, { speed: 34, life: 0.22 });
+          if (sl.hold >= 2.0) {
+            sl.used = true;
+            sl.hold = 0;
+            road.clock = Math.max(road.clock, sl.targetClock);
+            launchActBoss(sl.actNum);
+            break;
+          }
+        } else if (sl.hold > 0) {
+          sl.hold = Math.max(0, sl.hold - dt * 1.4);
+        }
+      }
+    }
+
     // 4. Родники, улики, Тайники и разрушаемые объекты
     for (const sp of road.springs) {
       if (sp.cd > 0) sp.cd -= dt;
-      const inPen = road.pen && Math.abs(sp.x - road.pen.x) < road.pen.size * 0.5 && Math.abs(sp.y - road.pen.y) < road.pen.size * 0.5;
+      const inPen = road.pen && isInsideBossPen(road.pen, sp.x, sp.y, 0);
       if (!inPen && sp.cd <= 0 && g.hp < g.maxhp - 4 && Math.hypot(g.x - sp.x, g.y - sp.y) < 38) {
         const amount = Math.round(g.maxhp * 0.25);
         if (typeof heal === 'function') heal(amount, false, 'spring');
@@ -3554,6 +3968,7 @@
       if (de.progress >= 3.8) {
         spawnMaterialParticles(de.x, de.y - 12, 'wood', 16, { speed: 82 });
         ensureWolfAllies(true);
+        advanceRoadMomentum(35);
         // Волна освобождения отбрасывает ближайших врагов!
         for (const foe of g.enemies) {
           if (foe && foe.hp > 0 && !foe.road4ActBoss) {
@@ -3593,6 +4008,7 @@
         }
       } else if (ca.state === 'unlocked' && d < 54) {
         ca.state = 'opened';
+        advanceRoadMomentum(42);
         spawnMaterialParticles(ca.x, ca.y - 12, 'word', 10);
         g.coins = (g.coins || 0) + 95;
         if (Array.isArray(g.gems)) {
@@ -3630,6 +4046,7 @@
         spawnMaterialParticles(br.x, br.y - 14, br.mat, br.hp <= 0 ? 12 : 4);
         if (br.hp <= 0) {
           br.broken = true;
+          advanceRoadMomentum(2.2);
           if (typeof sfx === 'function') sfx('hit');
           const roll = Math.random();
           if (roll < 0.16) {
@@ -3675,6 +4092,7 @@
   function fallDeadwood(dw, angle, hurtsHero) {
     dw.fallen = true;
     dw.fallAngle = angle;
+    if (!hurtsHero) advanceRoadMomentum(6);
     spawnMaterialParticles(dw.x, dw.y - 16, 'wood', 9);
     const x2 = dw.x + Math.cos(angle) * 235, y2 = dw.y + Math.sin(angle) * 235;
     road.hazards.push({
@@ -3685,6 +4103,7 @@
 
   function tipOverCauldron(ca) {
     ca.boiling = false; ca.cd = 75; ca.push = 0; ca.puddleT = 4.6;
+    advanceRoadMomentum(6);
     spawnMaterialParticles(ca.x, ca.y - 10, 'resin', 12);
     spawnMaterialParticles(ca.x, ca.y - 18, 'steam', 6, { round: true, vz: 75, life: 0.45, size: 6 });
     if (typeof sfx === 'function') sfx('ukhnebBoom');
@@ -3748,11 +4167,12 @@
 
     for (let i = 0; i < batch && g.enemies.length < cap; i++) {
       const ang = ((i * 2.09) + Math.random() * 1.1 + c * 0.17) % (Math.PI * 2);
-      const rad = road.pen ? (road.pen.size * 0.43) : (235 + Math.random() * 95);
+      const radX = road.pen ? ((road.pen.rx || road.pen.size * 0.5) * 0.82) : (235 + Math.random() * 95);
+      const radY = road.pen ? ((road.pen.ry || road.pen.size * 0.46) * 0.82) : radX;
       const cx = road.pen ? road.pen.x : g.x;
       const cy = road.pen ? road.pen.y : g.y;
-      const px = Math.max(115, Math.min(W_WIDTH - 115, cx + Math.cos(ang) * rad));
-      const py = Math.max(460, Math.min(W_HEIGHT - 110, cy + Math.sin(ang) * rad));
+      const px = Math.max(115, Math.min(W_WIDTH - 115, cx + Math.cos(ang) * radX));
+      const py = Math.max(460, Math.min(W_HEIGHT - 110, cy + Math.sin(ang) * radY));
       if (!walkClear(px, py, 14)) continue;
 
       if (land === 'forest') {
@@ -3819,10 +4239,12 @@
         if (dHero > 295) continue;
         const dSelf = Math.hypot(foe.x - al.x, foe.y - al.y);
         let score = 300 - dSelf * 0.7 - dHero * 0.35;
-        // Разводим по полусферам и разным целям!
+        // Разводим по полусферам и разным целям + приоритет целям под «Охотничьей Меткой Слова» (ТРИЗ #5)!
         score += ((foe.x - g.x) * flankSign > 0) ? 55 : -25;
+        if (foe._wordMarkUntil && g.t < foe._wordMarkUntil) score += 85;
         if (idx === 0 && (foe.road4Kind === 'spitter' || foe.road4Kind === 'thrower' || foe.road4Kind === 'chick')) score += 95;
         if (idx === 1 && (foe.elite || foe.road4ActBoss)) score += 95;
+        if (idx === 1 && !foe.road4ActBoss && foe._chillUntil && g.t < foe._chillUntil) score += 50;
         if (idx === 1 && wolfTarget && foe === wolfTarget && !foe.road4ActBoss) score -= 185;
         if (score > bestScore) { bestScore = score; best = foe; }
       }
@@ -3879,16 +4301,41 @@
             al.y += Math.sin(pAng) * Math.min(34, distFoe - 24);
           }
 
+          let biteMult = 1.0;
+          // ТРИЗ #5 Синергия 1 — «Разрыв Стаи»: прыжок волка по врагу под «Охотничьей Меткой Слова» наносит ×1.65 урона и перекрёстный удар!
+          if (best._wordMarkUntil && g.t < best._wordMarkUntil) {
+            best._wordMarkUntil = 0;
+            biteMult *= 1.65;
+            addSlashBurst(best.x, best.y - 14, pAng + 0.55, 44, 'wolf_frost', 0.26);
+            addSlashBurst(best.x, best.y - 14, pAng - 0.55, 44, 'hound_ember', 0.26);
+            spawnMaterialParticles(best.x, best.y - 14, 'word', 5, { speed: 62, life: 0.26 });
+          }
+
           if (al.isWolf) {
             addSlashBurst(best.x, best.y - 14, pAng, 34, 'wolf_frost', 0.24);
             spawnMaterialParticles(best.x, best.y - 14, 'word', 4, { speed: 46, life: 0.24 });
-            if (!best.road4ActBoss) best._chillUntil = g.t + 1.8;
+            if (!best.road4ActBoss) best._chillUntil = g.t + 2.2;
           } else {
             addSlashBurst(best.x, best.y - 14, pAng, 36, 'hound_ember', 0.24);
             spawnMaterialParticles(best.x, best.y - 14, 'resin', 4, { speed: 48, life: 0.24 });
             best.road4VulnMult = Math.max(best.road4VulnMult || 1.0, 1.15);
+            // ТРИЗ #5 Синергия 3 — «Мороз и Пламя»: укус Чёрного пса по охлаждённой Волчицей цели даёт термический раскол (+65% урона)!
+            if (best._chillUntil && g.t < best._chillUntil) {
+              biteMult *= 1.65;
+              if (!best.road4ActBoss) best.stun = Math.max(best.stun || 0, 0.42);
+              spawnMaterialParticles(best.x, best.y - 16, 'word', 5, { speed: 68, life: 0.28 });
+              spawnMaterialParticles(best.x, best.y - 16, 'resin', 5, { round: true, speed: 64, vz: 84, life: 0.28 });
+            }
+            // ТРИЗ #22: огненный прыжок Чёрного пса воспламеняет близкие вражеские лужи смолы в «Багровый пал»!
+            for (const hz of road.hazards) {
+              if (hz.kind === 'puddle' && !hz.ignited && Math.hypot(hz.x - best.x, hz.y - best.y) < hz.r + 42) {
+                hz.ignited = true;
+                hz.t = Math.max(hz.t, 3.2);
+                hz.tick = 0.08;
+              }
+            }
           }
-          if (typeof hurt === 'function') hurt(best, Math.round(baseDmg * (best.road4VulnMult || 1.0)), 'claw');
+          if (typeof hurt === 'function') hurt(best, Math.round(baseDmg * biteMult * (best.road4VulnMult || 1.0)), 'claw');
         }
       }
     });
@@ -4120,8 +4567,21 @@
     }
   }
 
+  function triggerBossPhase2Awakening(b, mat, text, slashKind) {
+    b.phase2Awoken = true;
+    triggerBossMicroShake();
+    spawnMaterialParticles(b.x, b.y - 28, mat, 18, { speed: 108 });
+    addSlashBurst(b.x, b.y - 24, 0, 96, slashKind, 0.32);
+    addSlashBurst(b.x, b.y - 24, Math.PI, 96, slashKind, 0.32);
+    if (typeof sfx === 'function') sfx('waveBig');
+    if (typeof announce === 'function') announce(text, { seconds: 3.6, priority: 9, now: true });
+  }
+
   function stepBossForest(b, dt, nowS, anim) {
     const phase2 = b.hp <= b.max * 0.5;
+    if (phase2 && !b.phase2Awoken) {
+      triggerBossPhase2Awakening(b, 'resin', 'Хозяин леса в ярости — Фаза II! Корни бьют крестом!', 'foe_bark');
+    }
     const dx = g.x - b.x, dy = g.y - b.y;
     const dist = Math.hypot(dx, dy) || 1;
     if (dist < b.r + 16) heroDamage(0.14, b);
@@ -4196,6 +4656,9 @@
 
   function stepBossGargoyle(b, dt, nowS, anim) {
     const phase2 = b.hp <= b.max * 0.5;
+    if (phase2 && !b.phase2Awoken) {
+      triggerBossPhase2Awakening(b, 'stone', 'Горгулья взмывает в бурю — Фаза II! Двойной веер перьев!', 'foe_stone');
+    }
     if (b.stunT > 0) {
       b.stunT -= dt;
       b.road4VulnMult = 2.0;
@@ -4276,8 +4739,7 @@
       }
       if (Math.hypot(b.x - g.x, b.y - g.y) < 98) heroDamage(0.28, b);
 
-      const half = (road.pen?.size || 900) * 0.45;
-      if (b.diveDist > 760 || Math.abs(b.x - road.pen.x) > half || Math.abs(b.y - road.pen.y) > half) {
+      if (b.diveDist > 760 || (road.pen && !isInsideBossPen(road.pen, b.x, b.y, 32))) {
         b.diveState = 'hover';
         b.diveTimer = phase2 ? 1.6 : 2.4;
       }
@@ -4286,6 +4748,10 @@
 
   function stepBossFat(b, dt, nowS, anim) {
     if (b.jumpingHidden) return;
+    const phase2Early = b.hp <= b.max * 0.5;
+    if (phase2Early && !b.phase2Awoken) {
+      triggerBossPhase2Awakening(b, 'resin', 'Толстый раскалил молот — Фаза II! Залп с лодок усилен!', 'boss_maul');
+    }
     if (b.restT > 0) { b.restT -= dt; return; }
     if (b.hungryT > 0) {
       b.hungryT -= dt;
@@ -4448,10 +4914,51 @@
       } else if (hz.kind === 'puddle') {
         hz.t -= dt; hz.tick -= dt;
         if (hz.tick <= 0) {
-          hz.tick = 0.65;
-          if (Math.hypot(g.x - hz.x, g.y - hz.y) < hz.r) heroDamage(0.035, null);
+          if (hz.ignited) {
+            // ТРИЗ #22 «Багровый пал»: выжигает врагов внутри воспламенённой лужи каждые 0,42 с!
+            hz.tick = 0.42;
+            const burnDmg = Math.round(85 * (g.damage || 1));
+            for (const foe of g.enemies) {
+              if (foe && foe.hp > 0 && Math.hypot(foe.x - hz.x, foe.y - hz.y) < hz.r + (foe.r || 12)) {
+                if (typeof hurt === 'function') hurt(foe, Math.round(burnDmg * (foe.road4VulnMult || 1.0)), 'dragon');
+              }
+            }
+          } else {
+            hz.tick = 0.65;
+            if (Math.hypot(g.x - hz.x, g.y - hz.y) < hz.r) heroDamage(0.035, null);
+          }
         }
         if (hz.t <= 0) road.hazards.splice(i, 1);
+      } else if (hz.kind === 'reflected_bolt') {
+        hz.trail.unshift({ x: hz.x, y: hz.y });
+        if (hz.trail.length > 8) hz.trail.pop();
+        if (hz.target && hz.target.hp > 0) {
+          const ta = Math.atan2((hz.target.y - 12) - hz.y, hz.target.x - hz.x);
+          const spd = Math.hypot(hz.vx, hz.vy) || 640;
+          hz.vx = hz.vx * 0.78 + Math.cos(ta) * spd * 0.22;
+          hz.vy = hz.vy * 0.78 + Math.sin(ta) * spd * 0.22;
+        }
+        hz.x += hz.vx * dt;
+        hz.y += hz.vy * dt;
+        hz.t -= dt;
+        let hitFoe = null;
+        for (const foe of g.enemies) {
+          if (foe && foe.hp > 0 && Math.hypot(foe.x - hz.x, (foe.y - 10) - hz.y) < (foe.r || 12) + 20) {
+            hitFoe = foe;
+            break;
+          }
+        }
+        if (hitFoe) {
+          if (typeof hurt === 'function') hurt(hitFoe, Math.round(hz.dmg * (hitFoe.road4VulnMult || 1.0)), 'greatsword');
+          if (!hitFoe.road4ActBoss) hitFoe.stun = Math.max(hitFoe.stun || 0, 0.85);
+          addSlashBurst(hz.x, hz.y, Math.atan2(hz.vy, hz.vx), 34, 'prism_hit', 0.22);
+          spawnMaterialParticles(hz.x, hz.y, 'word', 7);
+          road.hazards.splice(i, 1);
+          continue;
+        }
+        if (hz.t <= 0 || highCoverAt(hz.x, hz.y, 4)) {
+          road.hazards.splice(i, 1);
+        }
       } else if (hz.kind === 'crack') {
         hz.windup -= dt;
         if (hz.windup <= 0) {
@@ -4533,6 +5040,19 @@
       ad.t -= dt;
       if (ad.t <= 0) {
         if (Math.hypot(g.x - ad.tx, g.y - ad.ty) < ad.r + 8) heroDamage(ad.pct || 0.11, ad.foe);
+        // ТРИЗ #22 («Обратить вред в пользу»): падающие булыжники Камнемётов и Здоровяков давят и оглушают вражескую толпу в радиусе удара!
+        if (ad.sprite === 'proj_boulder') {
+          for (const foe of g.enemies) {
+            if (!foe || foe.hp <= 0 || foe.road4ActBoss || foe === ad.foe) continue;
+            const fd = Math.hypot(foe.x - ad.tx, foe.y - ad.ty);
+            if (fd < ad.r + (foe.r || 11)) {
+              if (typeof hurt === 'function') hurt(foe, 195, 'bolt');
+              foe.stun = Math.max(foe.stun || 0, 0.75);
+              const ka = Math.atan2(foe.y - ad.ty, foe.x - ad.tx);
+              slideMove(foe, Math.cos(ka) * 20, Math.sin(ka) * 20, foe.r || 11);
+            }
+          }
+        }
         if (ad.shatterMat) {
           spawnMaterialParticles(ad.tx, ad.ty - 6, ad.shatterMat, ad.r > 80 ? 14 : 8, { speed: 78 });
           road.hazards.push({ kind: 'crater_scar', x: ad.tx, y: ad.ty, r: ad.r * 0.9, t: 0.85 });
@@ -4613,22 +5133,48 @@
       const pct = Math.max(0, Math.min(100, (b.hp / b.max) * 100));
       const statusTag = (b.road4ActBoss === 2 && b.stunT > 0) ? ' · СБИТА (УРОН ×2!)'
         : (b.road4ActBoss === 3 && b.restT > 0) ? ' · ОДЫШКА!'
-        : (b.road4ActBoss === 3 && b.hungryT > 0) ? ' · ЯРОСТЬ «ГОЛОДНЫЙ»!' : '';
+        : (b.road4ActBoss === 3 && b.hungryT > 0) ? ' · ЯРОСТЬ «ГОЛОДНЫЙ»!'
+        : (b.phase2Awoken) ? ' · ФАЗА II' : '';
+      const barGrad = b.phase2Awoken ? 'linear-gradient(90deg,#c93442,#ffb35c)' : 'linear-gradient(90deg,#b84c3b,#ff8566)';
       bar.style.display = 'block';
       bar.innerHTML = `
-        <div style="background:rgba(20,12,15,0.88);border:1.5px solid #d5ad5a;border-radius:9px;padding:4px 9px;box-shadow:0 4px 14px rgba(0,0,0,0.5);">
+        <div style="background:rgba(20,12,15,0.88);border:1.5px solid ${b.phase2Awoken ? '#ffb866' : '#d5ad5a'};border-radius:9px;padding:4px 9px;box-shadow:0 4px 14px rgba(0,0,0,0.5);">
           <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#fff3ce;margin-bottom:3px;">
             <span>${b.name}${statusTag}</span>
             <span>${Math.ceil(b.hp).toLocaleString('ru-RU')} HP</span>
           </div>
           <div style="height:7px;background:#2a151a;border-radius:4px;overflow:hidden;">
-            <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#b84c3b,#ff8566);"></div>
+            <div style="height:100%;width:${pct}%;background:${barGrad};"></div>
           </div>
         </div>
       `;
     } else {
       bar.style.display = 'none';
     }
+
+    // ТРИЗ Свёртывание — невесомая вертикальная «Нить Дороги» (8 px у правого края: Лес -> Двор -> Берег + точка Миши)
+    let thread = document.getElementById('ch4RoadThread');
+    if (!thread) {
+      thread = document.createElement('div');
+      thread.id = 'ch4RoadThread';
+      thread.style.cssText = 'position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:38;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:Rubik,system-ui,sans-serif;';
+      thread.innerHTML = `
+        <span style="font-size:9px;font-weight:700;color:#ffe7a8;text-shadow:0 1px 3px #000;">▲</span>
+        <div style="position:relative;width:8px;height:132px;border-radius:6px;border:1.5px solid rgba(213,173,90,0.82);overflow:visible;background:linear-gradient(180deg,#597571 0%,#dfd1b4 10%,#dfd1b4 34%,#ece2de 35%,#ece2de 66%,#844650 67%,#5f3940 100%);box-shadow:0 2px 8px rgba(0,0,0,0.55);">
+          <i style="position:absolute;left:-2px;right:-2px;top:34%;height:2px;background:#fff4d2;"></i>
+          <i style="position:absolute;left:-2px;right:-2px;top:66%;height:2px;background:#fff4d2;"></i>
+          <i id="ch4ThreadHero" style="position:absolute;left:50%;top:92%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#8cdae2;border:2px solid #102229;box-shadow:0 0 6px #8cdae2;"></i>
+        </div>
+        <span id="ch4ThreadLand" style="font-size:9px;font-weight:700;color:#e8f6f8;background:rgba(16,28,33,0.82);padding:1px 4px;border-radius:4px;text-shadow:0 1px 2px #000;">ЛЕС</span>
+      `;
+      document.body.appendChild(thread);
+    }
+    thread.style.display = 'flex';
+    const heroPct = Math.max(2, Math.min(98, ((g.y - 470) / (6220 - 470)) * 100));
+    const dotEl = document.getElementById('ch4ThreadHero');
+    if (dotEl) dotEl.style.top = heroPct.toFixed(1) + '%';
+    const landEl = document.getElementById('ch4ThreadLand');
+    if (landEl) landEl.textContent = g.y > 4100 ? 'ЛЕС' : (g.y > 2420 ? 'ДВОР' : 'БЕРЕГ');
 
     ensureQuickNavWidget();
   }
@@ -4637,6 +5183,8 @@
     if (document.body && document.body.dataset.ch4 === '1') document.body.dataset.ch4 = '0';
     const bar = document.getElementById('ch4BossHud');
     if (bar) bar.style.display = 'none';
+    const thread = document.getElementById('ch4RoadThread');
+    if (thread) thread.style.display = 'none';
     const nav = document.getElementById('ch4QuickNav');
     if (nav) nav.style.display = 'none';
   }
@@ -4654,12 +5202,14 @@
             <button data-jump="start" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">1. Лес 0:25 (Коряжники и Жалоплюи)</button>
             <button data-jump="monolith" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">2. Монолит и Тайник Леса со Стражем</button>
             <button data-jump="dog" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">3. Поляна Волчицы (спасение пса)</button>
+            <button data-jump="seal1" style="background:#253942;color:#9ef2fa;border:1px solid #578d99;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">3б. Камень Рубежа у Арки (вызов за 2 с)</button>
             <button data-jump="boss1" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 1: Хозяин леса (6:00)</button>
             <button data-jump="bridge" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">4. Стеклянный мост и Волчья стая</button>
             <button data-jump="fountain" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">5. Площадь Фонтана (Статуи и Горгулята)</button>
             <button data-jump="boss2" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 2: Горгулья (12:00)</button>
             <button data-jump="boats" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">6. Прибой, Орки, Камнемёты и Котлы</button>
             <button data-jump="boss3" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 3: Толстый (18:00)</button>
+            <button data-jump="combo" style="background:#1c3d46;color:#9ef2fa;border:1px solid #8cdae2;border-radius:6px;padding:5px 8px;font-size:11px;text-align:center;cursor:pointer;font-weight:700;">⚡ Комбо-билд Гл. 4 (Клинок+Отпор+Транс+Стая)</button>
             <button data-jump="lvlup" style="background:#2a453b;color:#ffe7a8;border:1px solid #d5ad5a;border-radius:6px;padding:5px 8px;font-size:11px;text-align:center;cursor:pointer;font-weight:700;">+ Взять уровень умения / Полное HP</button>
           </div>
         </div>
@@ -4689,10 +5239,31 @@
       if (Array.isArray(g.gems)) g.gems.push({ x: g.x, y: g.y, v: 650, largeXp: true });
       return;
     }
+    if (tag === 'combo') {
+      g.greatsword = Math.max(g.greatsword || 0, 4);
+      g.mirrorblast = Math.max(g.mirrorblast || 0, 4);
+      g.tranceLevel = Math.max(g.tranceLevel || 0, 3);
+      g.greatswordFire = 0.05;
+      g.mirrorblastFire = 0.10;
+      ch4SkillState.tranceCharge = 9.0;
+      ensureWolfAllies(true, true);
+      road.gifts.wolves = true;
+      g.hp = g.maxhp;
+      const landNow = g.y > 4100 ? 'forest' : (g.y > 2420 ? 'court' : 'shore');
+      if (!road.actBoss && g.enemies.length < 10) spawnMultiSideWaveBurst(landNow, 14, true);
+      if (typeof sfx === 'function') sfx('level');
+      if (typeof announce === 'function') {
+        announce('Арсенал Гл. 4 активен: Клинок Дороги IV + Отпор Слова IV + Боевой транс III + Волчья стая!', { seconds: 4.0, priority: 10, now: true });
+      }
+      return;
+    }
 
     road.actBoss = null;
     road.pen = null;
     road.clockPaused = false;
+    if (Array.isArray(road.bossSeals)) {
+      road.bossSeals.forEach(s => { s.hold = 0; s.used = false; });
+    }
     road.hazards.length = 0;
     road.airDrops.length = 0;
     road.corpses.length = 0;
@@ -4715,6 +5286,11 @@
       road.dogEvent.wolfX = 1732; road.dogEvent.wolfY = 5668; road.dogEvent.wolfHowlCd = 0.20;
       road.allies.length = 0;
       if (typeof announce === 'function') announce('Поляна Волчицы · Белая волчица охраняет Чёрного пса и зовёт на помощь!', { seconds: 3.2, priority: 10, now: true });
+    } else if (tag === 'seal1') {
+      road.stage = 0; road.clock = 210; g.x = 1800; g.y = 4635;
+      road.gates[0].state = 'closed'; road.gates[1].state = 'closed';
+      ensureWolfAllies(false, true);
+      if (typeof announce === 'function') announce('Камень Рубежа перед Белой аркой · Встань на плиту на 2 с, чтобы вызвать Хозяина леса!', { seconds: 3.6, priority: 10, now: true });
     } else if (tag === 'boss1') {
       road.stage = 0; road.clock = 360; g.x = 1800; g.y = 4920;
       launchActBoss(1);
