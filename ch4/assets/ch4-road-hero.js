@@ -1,12 +1,11 @@
-/* Глава 4 «Дорога героя» (v18 · TRIZ Edition: Road Momentum, Boss Summon Seals, Elliptical Living Domains, Harm-to-Benefit & Pack Synergies)
+/* Глава 4 «Дорога героя» (v19 · Hardcore, Glass House, Wolf Pack AI, 120 Destructibles, Monetization & 16-Role Producer Edition)
    Боевой модуль для движка «Князь Медведев: Слово Рода» 0.44.31+
-   Воплощает все эталоны Глав 1–3, правки автора и ТРИЗ-улучшения v18:
-   - 14 выделенных 16-кадровых (4×4, 256×256) стабилизированных атласов персонажей и боссов + контрастный контур мраморных врагов на светлом полу;
-   - ТРИЗ #15/#23 «Импульс Дороги» + 3 «Камня Вызова Рубежа» (динамическое сжатие пауз активным боем + вызов Босса по желанию за 2,0 с удержания);
-   - ТРИЗ #3/#30 Живые эллиптические арены 3 Боссов (сплетённые корни с янтарным соком, мраморный вихрь колоннады, орочий круг с канатами и жаровнями — без квадратных заборов);
-   - ТРИЗ #22 «Обратить вред в пользу»: отражение срубленных шипов/перьев обратно в стрелков (×2.8 урона), дружественный урон камнепадов орков по своим, воспламенение луж смолы в очищающий «Багровый пал»;
-   - ТРИЗ #5 Синергии арсенала Гл. 4: «Охотничья Метка Слова» (Отпор Слова + Волчья стая ×1.65), «Хрустальный Вихрь» (Клинок Дороги 3+ и Боевой транс 2+), «Мороз и Пламя» (Волчица + Чёрный пёс);
-   - Пробуждение Фазы II (<50% HP) у всех 3 Боссов и компактная вертикальная «Нить Дороги» для ориентации по 3 землям. */
+   Воплощает все эталоны Глав 1–3, хардкорный баланс с прогрессией после поражений, «Стеклянный дом», 5-режимный ИИ волчьей стаи, 120 тактических разрушаемых объектов и монетизацию:
+   - Честный хардкор 1-й попытки + постоянная «Закалка Дороги» (Ступени 0..8) в связке с «Наследием Рода», реликвиями и «Комплектом Главы 4» (449 ₽);
+   - Аристократический «Стеклянный дом» (хрустально-бронзовые павильоны, восьмигранный мозаичный атриум, солнечные лучи сводов, хрустальный фонтан и бритвенные витрины);
+   - 5-режимный ИИ Белой волчицы и Чёрного пса (уклонение от телеграфов боссов, «Вьюжный Заслон», синхронные «Клещи Стаи», следы лап, ленты вьюги и углей);
+   - 120 разрушаемых объектов с цепной детонацией (янтарные коконы Леса, хрустальные витрины и амфоры Дома, пороховые бочки и кованые лари Берега);
+   - 3 многофазных хардкорных босса (Узлы Панциря Хозяина леса, Каменная Чешуя и Двойное Пике Горгульи, Сытая Броня и Двойной Прыжок Толстого). */
 (function () {
   'use strict';
 
@@ -20,15 +19,15 @@
   // 1. РЕЕСТР ГРУНТОВ, ОБЪЕКТОВ МИРА И 14 ВЫДЕЛЕННЫХ 16-КАДРОВЫХ АТЛАСОВ (4×4 = 224 КАДРА)
   const GROUND_NAMES = [
     'ground_forest', 'ground_forest_dark', 'ground_trail',
-    'ground_marble', 'ground_marble_dark',
+    'ground_marble', 'ground_marble_dark', 'ground_glass_mosaic',
     'ground_sand', 'ground_camp_earth', 'ground_sea'
   ];
 
   const SPRITE_NAMES = [
     'prop_tree', 'prop_deadwood', 'prop_fallen_log', 'prop_column', 'prop_column_broken',
     'prop_statue_sleep', 'prop_arch', 'prop_cauldron_boil', 'prop_cauldron_tipped', 'prop_tent', 'prop_reef', 'prop_spring',
-    'lm_monolith', 'lm_bridge', 'lm_fountain', 'lm_winged', 'lm_orc_boat', 'lm_orc_rack',
-    'poi_cache', 'brk_cart', 'brk_bench_urn',
+    'lm_monolith', 'lm_bridge', 'lm_fountain', 'lm_crystal_fountain', 'lm_glass_pavilion', 'lm_winged', 'lm_orc_boat', 'lm_orc_rack',
+    'poi_cache', 'brk_cart', 'brk_bench_urn', 'brk_resin_pod', 'brk_crystal_vitrine', 'brk_marble_amphora', 'brk_orc_keg', 'brk_orc_crate',
     'proj_seed', 'proj_feather', 'proj_boulder',
     'anim_b1_dead'
   ];
@@ -56,6 +55,12 @@
     im.onload = () => {
       im._ready = true;
       if (isGround) groundChunks.clear();
+    };
+    im.onerror = () => {
+      if (!im._retried) {
+        im._retried = true;
+        im.src = ASSET_BASE + name + '.png?retry=1';
+      }
     };
     im.src = ASSET_BASE + name + '.png';
     imgs[name] = im;
@@ -89,12 +94,32 @@
     'common.chapter.moscow-4.area': 'Дорога героя',
     'common.chapter.moscow-4.routeLabel': 'Дорога героя',
     'common.chapter.moscow-4.intro': 'Признание в Башне я не подписал — и шагнул в арку Дороги героя.',
-    'common.chapter.moscow-4.goal': 'Пройти Багровый лес, Стеклянный двор и Берег орков',
+    'common.chapter.moscow-4.goal': 'Пройти Багровый лес, Стеклянный дом и Берег орков',
     'common.chapter.moscow-4.finalName': 'Толстый',
     'common.chapter.moscow-4.victory': 'Толстый повержен! Белая арка у моря открыла путь дальше.',
     'story.speaker.lamsdorf': 'Слово',
-    'story.ch4.1': 'Белая арка сомкнулась за спиной. Впереди три земли Дороги героя — Багровый лес, Стеклянный двор и Берег орков.',
-    'story.ch4.2': 'Прорвёмся. Тропы выведут к тайникам и аркам, стволы и колонны прикроют в бою, а у орков опрокинем котлы.',
+    'story.ch4.1': 'Белая арка сомкнулась за спиной. Впереди три земли Дороги героя — Багровый лес, Стеклянный дом и Берег орков.',
+    'story.ch4.2': 'С первого наскока тут не пройти. Прорвёмся с волками, разобьём хрусталь Стеклянного дома, а у орков опрокинем котлы.',
+    'result.cause.foe.r4_snag': 'Коряжник',
+    'result.cause.foe.r4_spitter': 'Багровый Жалоплюй',
+    'result.cause.foe.r4_idol': 'Мраморный Истукан',
+    'result.cause.foe.r4_chick': 'Каменный Горгулёнок',
+    'result.cause.foe.r4_orc': 'Орк-дубинщик',
+    'result.cause.foe.r4_thrower': 'Орк-камнемёт',
+    'result.cause.enemy.r4_snag': 'Коряжник',
+    'result.cause.enemy.r4_spitter': 'Багровый Жалоплюй',
+    'result.cause.enemy.r4_elite_stump': 'Старый Пень',
+    'result.cause.enemy.r4_idol': 'Мраморный Истукан',
+    'result.cause.enemy.r4_chick': 'Каменный Горгулёнок',
+    'result.cause.enemy.r4_elite_guest': 'Каменный Гость',
+    'result.cause.enemy.r4_orc': 'Орк-дубинщик',
+    'result.cause.enemy.r4_thrower': 'Орк-камнемёт',
+    'result.cause.enemy.r4_elite_glutton': 'Орк-здоровяк',
+    'result.cause.enemy.r4_boss_root_node': 'Узел Янтарного Сердца',
+    'result.cause.enemy.r4_boss_forest': 'Хозяин леса',
+    'result.cause.enemy.r4_boss_gargoyle': 'Каменная Горгулья',
+    'result.cause.enemy.r4_boss_fat': 'Вожак Толстый',
+    'result.cause.enemy.heavy': 'Вожак Толстый',
 
     // Умение 1: Клинок Дороги (greatsword)
     'pause.skill.greatsword.name': 'Клинок Дороги',
@@ -170,6 +195,89 @@
     i18n._ch4Patched = true;
   }
 
+  // 2Б. МЕТА-ПРОГРЕССИЯ ГЛАВЫ 4 ПОСЛЕ ПОРАЖЕНИЙ — «ЗАКАЛКА ДОРОГИ» (КАЖДОЕ ПОРАЖЕНИЕ ДАЁТ НОВУЮ СТУПЕНЬ УСИЛЕНИЯ!)
+  const TEMPER_KEY = 'medvedev-ch4-temper-v1';
+  const TEMPER_THRESHOLDS = [0, 40, 95, 165, 250, 355, 480, 625, 790];
+
+  function readRoadTemper() {
+    try {
+      if (typeof localStorage === 'undefined') return { xp: 0, runs: 0, boss1: 0, boss2: 0 };
+      const raw = localStorage.getItem(TEMPER_KEY);
+      if (!raw) return { xp: 0, runs: 0, boss1: 0, boss2: 0 };
+      const obj = JSON.parse(raw);
+      return {
+        xp: Math.max(0, Math.min(99999, Number(obj?.xp) || 0)),
+        runs: Math.max(0, Number(obj?.runs) || 0),
+        boss1: Math.max(0, Number(obj?.boss1) || 0),
+        boss2: Math.max(0, Number(obj?.boss2) || 0)
+      };
+    } catch {
+      return { xp: 0, runs: 0, boss1: 0, boss2: 0 };
+    }
+  }
+
+  function writeRoadTemper(data) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(TEMPER_KEY, JSON.stringify(data));
+      }
+    } catch {}
+  }
+
+  function temperRankOf(xp) {
+    let rank = 0;
+    for (let i = 1; i < TEMPER_THRESHOLDS.length; i++) {
+      if (xp >= TEMPER_THRESHOLDS[i]) rank = i;
+    }
+    return rank;
+  }
+
+  function addRoadTemperXp(amount, reasonText) {
+    if (!amount || amount <= 0) return;
+    const cur = readRoadTemper();
+    const prevRank = temperRankOf(cur.xp);
+    cur.xp = Math.round(cur.xp + amount);
+    writeRoadTemper(cur);
+    const nextRank = temperRankOf(cur.xp);
+    if (road) road.temperRank = nextRank;
+    if (nextRank > prevRank && typeof announce === 'function') {
+      announce(`Закалка Дороги: Ступень ${nextRank}! (+${nextRank * 11}% к урону и +${nextRank * 48} HP на Дороге героя)`, { seconds: 4.0, priority: 9 });
+    } else if (reasonText && typeof announce === 'function') {
+      announce(reasonText, { seconds: 3.4 });
+    }
+  }
+
+  function applyTemperToRun(run) {
+    if (!run || run.chapterId !== CH_ID) return;
+    const cur = readRoadTemper();
+    const rank = temperRankOf(cur.xp);
+    if (road) road.temperRank = rank;
+    if (rank <= 0) return;
+    if (!run._temperAppliedRank || run._temperAppliedRank < rank) {
+      const addRanks = rank - (run._temperAppliedRank || 0);
+      run._temperAppliedRank = rank;
+      const hpBonus = addRanks * 48;
+      run.maxhp = (run.maxhp || 550) + hpBonus;
+      run.hp = Math.min(run.maxhp, (run.hp || run.maxhp) + hpBonus);
+      if (rank >= 2 && !run._temperRerollGranted) {
+        run._temperRerollGranted = true;
+        run.rerolls = (run.rerolls || 0) + 1;
+      }
+    }
+    // Поддерживаем постоянный бафф урона Закалки Дороги через штатную систему buffs движка
+    if (Array.isArray(run.buffs)) {
+      const mult = Number((1 + rank * 0.11).toFixed(2));
+      const existing = run.buffs.find(b => b && b.key === 'ch4-temper');
+      if (existing) {
+        existing.until = (run.t || 0) + 30;
+        existing.mul.damage = mult;
+      } else if (run.buffs.length < 7) {
+        run.buffs.push({ key: 'ch4-temper', until: (run.t || 0) + 30, mul: { damage: mult }, add: {} });
+      }
+      run.modsCache = null;
+    }
+  }
+
   // 3. БОЕВАЯ СИСТЕМА ТРЁХ НОВЫХ УМЕНИЙ ГЛАВЫ 4 (MedvedevCh4Skills)
   const ch4SkillState = {
     run: null,
@@ -226,9 +334,20 @@
     return ch4SkillState.faceAng;
   }
 
+  function trackCh4(step, extra) {
+    try {
+      window.MedvedevPlatform?.trackEvent?.('ch4_milestone', Object.assign({
+        step,
+        clock: Math.round(road?.clock || 0),
+        temperRank: road?.temperRank || 0
+      }, extra || {}));
+    } catch {}
+  }
+
   function spawnGreatswordWave(run, lv, ang, isCrossSecond) {
-    const baseVal = 24 + 28 * lv; // 52, 80, 108, 136, 164
-    const dmgMult = (run.damage || 1) * (isCrossSecond ? 0.70 : 1.0);
+    // 1-в-1 со skillMainValue('greatsword', lv) = 24 + 28*lv (52, 80, 108, 136, 164; перекрёстный 115)
+    const baseVal = 24 + 28 * lv;
+    const dmgMult = isCrossSecond ? 0.70 : 1.0;
     const dmg = Math.max(12, Math.round(baseVal * dmgMult));
     const speed = 510 + lv * 24;
     const maxDist = (235 + lv * 26) * (run.range || 1);
@@ -258,8 +377,8 @@
   function spawnMirrorblastVolley(run, lv) {
     const counts = [0, 3, 4, 5, 6, 8];
     const count = counts[Math.min(5, lv)] || 3;
-    const baseVal = 24 + 18 * lv; // 42, 60, 78, 96, 114
-    const dmg = Math.max(10, Math.round(baseVal * (run.damage || 1)));
+    const baseVal = 24 + 18 * lv; // 42, 60, 78, 96, 114 — 1-в-1 со skillMainValue('mirrorblast', lv)
+    const dmg = Math.max(10, Math.round(baseVal));
     const maxR = 430 * (run.range || 1);
     const foes = (Array.isArray(run.enemies) ? run.enemies : []).filter(e => e && e.hp > 0 && Math.hypot(e.x - run.x, e.y - run.y) <= maxR);
     if (!foes.length) return false;
@@ -497,7 +616,7 @@
           // Мягкий прирост шага во время «Скользящего шага» и ветер Слова вокруг Миши
           addSlashBurst(run.x, run.y - 14, ch4SkillState.faceAng, 44, 'word_steel', 0.26);
           const foes = Array.isArray(run.enemies) ? run.enemies : [];
-          const cutDmg = Math.round((38 + 24 * tLv) * (run.damage || 1));
+          const cutDmg = Math.round(24 + 16 * tLv);
           for (const foe of foes) {
             if (foe && foe.hp > 0 && Math.hypot(foe.x - run.x, foe.y - run.y) < 105) {
               if (typeof hurtFn === 'function') hurtFn(foe, cutDmg, 'greatsword');
@@ -872,10 +991,16 @@
         { id: 2, y: 2500, x1: 1380, x2: 2220, enterY: 2380, sealY: 2080, state: 'closed' }
       ],
       bossSeals: [
-        { stage: 0, actNum: 1, targetClock: 360,  x: 1800, y: 4530, r: 68, hold: 0, used: false, title: 'Вызвать Хозяина леса' },
-        { stage: 1, actNum: 2, targetClock: 720,  x: 1800, y: 2630, r: 68, hold: 0, used: false, title: 'Вызвать Каменную Горгулью' },
-        { stage: 2, actNum: 3, targetClock: 1080, x: 1800, y: 980,  r: 68, hold: 0, used: false, title: 'Вызвать вожака Толстого' }
+        { stage: 0, actNum: 1, targetClock: 180, x: 1800, y: 4530, r: 68, hold: 0, used: false, title: 'Вызвать Хозяина леса' },
+        { stage: 1, actNum: 2, targetClock: 360, x: 1800, y: 2630, r: 68, hold: 0, used: false, title: 'Вызвать Каменную Горгулью' },
+        { stage: 2, actNum: 3, targetClock: 540, x: 1800, y: 980,  r: 68, hold: 0, used: false, title: 'Вызвать вожака Толстого' }
       ],
+      wolfTracks: [],
+      bossNodes: [],
+      supplyDrop: null,
+      fieldOffersDone: {},
+      temperKillAcc: 0,
+      temperRank: temperRankOf(readRoadTemper().xp),
       dogEvent: {
         x: 1800, y: 5620, progress: 0, rescued: false, active: false,
         wolfX: 1742, wolfY: 5636, wolfDist: 0, wolfFlip: false,
@@ -884,6 +1009,8 @@
       },
       allies: [],
       packHowlCd: 6.5,
+      packPincerCd: 3.6,
+      packGuardCd: 0,
       hazards: [],
       airDrops: [],
       corpses: [],
@@ -972,7 +1099,16 @@
     });
 
     st.landmarks.push(
-      { kind: 'lm_fountain', x: 1800, y: 3260, h: 146, r: 54 },
+      { kind: 'lm_crystal_fountain', x: 1800, y: 3260, h: 198, r: 58 },
+      // Сводчатые стеклянные галереи-оранжереи «Стеклянного дома» по флангам и у северного портика
+      { kind: 'lm_glass_pavilion', x: 310,  y: 3740, h: 218, r: 52 },
+      { kind: 'lm_glass_pavilion', x: 3290, y: 3740, h: 218, r: 52, flipX: true },
+      { kind: 'lm_glass_pavilion', x: 310,  y: 3260, h: 224, r: 52 },
+      { kind: 'lm_glass_pavilion', x: 3290, y: 3260, h: 224, r: 52, flipX: true },
+      { kind: 'lm_glass_pavilion', x: 310,  y: 2780, h: 218, r: 52 },
+      { kind: 'lm_glass_pavilion', x: 3290, y: 2780, h: 218, r: 52, flipX: true },
+      { kind: 'lm_glass_pavilion', x: 1120, y: 2605, h: 198, r: 46 },
+      { kind: 'lm_glass_pavilion', x: 2480, y: 2605, h: 198, r: 46, flipX: true },
       { kind: 'lm_winged', x: 1515, y: 4385, h: 132, r: 18 },
       { kind: 'lm_winged', x: 2085, y: 4385, h: 132, r: 18, flipX: true },
       { kind: 'lm_winged', x: 1515, y: 4015, h: 132, r: 18 },
@@ -1037,41 +1173,93 @@
       { id: 'shore-cache',  land: 2, x: 2960, y: 1480, guardKind: 'elite_glutton', guardTitle: 'Казначея Орды',   state: 'idle', guard: null }
     );
 
+    // --- 120 ТАКТИЧЕСКИХ РАЗРУШАЕМЫХ ОБЪЕКТОВ ПО ВСЕМ ТРЁМ ЗЕМЛЯМ ---
+    // 1. Багровый лес: 16 обозных телег + 22 взрывоопасных янтарных кокона смолы (38 объектов)
     [
-      [1520, 6080], [2070, 5740], [1020, 5580], [2380, 5440], [1540, 4840], [2140, 4760],
-      [1540, 2240], [2060, 2220], [960, 1920], [2640, 1920], [1480, 1540], [2120, 1540],
-      [980, 1140], [2620, 1140], [1440, 620], [2160, 620]
+      [1520, 6080], [2060, 6040], [1640, 5790], [2070, 5740], [1020, 5580], [2380, 5440],
+      [1310, 5360], [2240, 5260], [640,  5420], [2860, 5060], [1540, 4840], [2140, 4760],
+      [1180, 4780], [2440, 4720], [1590, 4560], [2010, 4560]
     ].forEach((c, idx) => st.breakables.push({
-      id: 'cart-' + idx, kind: 'brk_cart', mat: 'wood', x: c[0], y: c[1], r: 22, h: 92, hp: 2, hitT: 0, broken: false, flipX: (idx % 2 === 1)
+      id: 'fcart-' + idx, kind: 'brk_cart', mat: 'wood', x: c[0], y: c[1], r: 22, h: 92, hp: 2, maxHp: 2, hitT: 0, broken: false, flipX: (idx % 2 === 1)
+    }));
+
+    [
+      [1685, 6160], [1935, 6130], [1450, 5940], [2140, 5910], [1220, 5790], [2340, 5680],
+      [880,  5690], [2680, 5540], [720,  5160], [2940, 5240], [1530, 5490], [2060, 5470],
+      [1670, 5140], [1940, 5120], [1060, 5180], [2540, 5040], [1370, 4940], [2250, 4920],
+      [840,  4960], [2760, 4940], [1460, 4670], [2140, 4670]
+    ].forEach((c, idx) => st.breakables.push({
+      id: 'pod-' + idx, kind: 'brk_resin_pod', mat: 'resin', effect: 'resin_burst', x: c[0], y: c[1], r: 20, h: 82, hp: 2, maxHp: 2, hitT: 0, broken: false, flipX: (idx % 2 === 0)
+    }));
+
+    // 2. Стеклянный дом: 18 зеркальных хрустальных витрин (раскалываются осколками по врагам!) + 14 парных амфор + 10 скамей (42 объекта)
+    [
+      [1545, 3910], [2055, 3910], [1545, 3550], [2055, 3550], [1545, 2990], [2055, 2990],
+      [1545, 2690], [2055, 2690], [1040, 3600], [2560, 3600], [1040, 2900], [2560, 2900],
+      [610,  3430], [3010, 3430], [610,  3090], [3010, 3090], [1360, 3260], [2240, 3260]
+    ].forEach((c, idx) => st.breakables.push({
+      id: 'vitrine-' + idx, kind: 'brk_crystal_vitrine', mat: 'word', effect: 'glass_shatter', x: c[0], y: c[1], r: 21, h: 112, hp: 2, maxHp: 2, hitT: 0, broken: false, flipX: (c[0] > 1800)
+    }));
+
+    [
+      [1680, 3810], [1920, 3810], [1650, 3360], [1950, 3360], [1650, 3160], [1950, 3160],
+      [1680, 2760], [1920, 2760], [890,  3730], [2710, 3730], [890,  2770], [2710, 2770],
+      [520,  3600], [3080, 2900]
+    ].forEach((c, idx) => st.breakables.push({
+      id: 'amphora-' + idx, kind: 'brk_marble_amphora', mat: 'stone', x: c[0], y: c[1], r: 19, h: 88, hp: 2, maxHp: 2, hitT: 0, broken: false, flipX: (idx % 2 === 1)
     }));
 
     [
       [1590, 3720], [2010, 3720], [1590, 3000], [2010, 3000],
       [1320, 3380], [2280, 3380], [1320, 3140], [2280, 3140],
-      [980, 3260],  [2640, 3260]
+      [980,  3260], [2640, 3260]
     ].forEach((c, idx) => st.breakables.push({
-      id: 'bench-' + idx, kind: 'brk_bench_urn', mat: 'stone', x: c[0], y: c[1], r: 22, h: 94, hp: 2, hitT: 0, broken: false, flipX: (c[0] > 1800)
+      id: 'bench-' + idx, kind: 'brk_bench_urn', mat: 'stone', x: c[0], y: c[1], r: 22, h: 94, hp: 2, maxHp: 2, hitT: 0, broken: false, flipX: (c[0] > 1800)
+    }));
+
+    // 3. Берег орков: 18 пороховых смоляных бочек (взрывают толпу орков!) + 14 кованых ларей орды + 8 телег (40 объектов)
+    [
+      [1650, 2140], [1950, 2140], [1520, 1890], [2080, 1890], [880,  1910], [2720, 1910],
+      [540,  1760], [3060, 1760], [1610, 1610], [1990, 1610], [1080, 1500], [2520, 1500],
+      [1520, 1240], [2080, 1240], [880,  1240], [2720, 1240], [1610, 820],  [1990, 820]
+    ].forEach((c, idx) => st.breakables.push({
+      id: 'keg-' + idx, kind: 'brk_orc_keg', mat: 'resin', effect: 'keg_boom', x: c[0], y: c[1], r: 19, h: 78, hp: 1, maxHp: 1, hitT: 0, broken: false, flipX: (idx % 2 === 1)
+    }));
+
+    [
+      [1460, 2040], [2140, 2040], [700,  2010], [2900, 2010], [1160, 1760], [2440, 1760],
+      [620,  1360], [2980, 1360], [1390, 1390], [2210, 1390], [700,  990],  [2900, 990],
+      [1320, 680],  [2280, 680]
+    ].forEach((c, idx) => st.breakables.push({
+      id: 'ocrate-' + idx, kind: 'brk_orc_crate', mat: 'orc', richLoot: true, x: c[0], y: c[1], r: 22, h: 88, hp: 3, maxHp: 3, hitT: 0, broken: false, flipX: (idx % 2 === 0)
+    }));
+
+    [
+      [1540, 2240], [2060, 2220], [960,  1680], [2640, 1680],
+      [980,  1100], [2620, 1100], [1440, 620],  [2160, 620]
+    ].forEach((c, idx) => st.breakables.push({
+      id: 'scart-' + idx, kind: 'brk_cart', mat: 'wood', x: c[0], y: c[1], r: 22, h: 92, hp: 2, maxHp: 2, hitT: 0, broken: false, flipX: (idx % 2 === 1)
     }));
 
     st.stories.push(
       { id: 'st-monolith', x: 820,  y: 5560, r: 95, seen: false, text: 'Миша: Межевой камень Дороги весь в багровых корнях. За ним — старый тайник.' },
-      { id: 'st-bridge',   x: 2540, y: 5380, r: 95, seen: false, text: 'Миша: Доски мостика крепкие, но из оврага щёлкают клешнями Жалоплюи.' },
-      { id: 'st-fountain', x: 1800, y: 3260, r: 110, seen: false, text: 'Миша: Высохший фонтан Стеклянного двора. За колоннами ротонд удобно встречать горгулий.' },
-      { id: 'st-winged',   x: 2920, y: 3180, r: 110, seen: false, text: 'Миша: Крылатая статуя у восточного обрыва указывает на запертый ларец.' },
-      { id: 'st-camp',     x: 1800, y: 1850, r: 120, seen: false, text: 'Миша: В котлах булькает орочье варево. Толкну плечом — вся свора сбежится хлебать.' },
+      { id: 'st-bridge',   x: 2540, y: 5380, r: 95, seen: false, text: 'Миша: Доски мостика крепкие, а янтарные коконы у тропы лопаются прямо во врагов.' },
+      { id: 'st-fountain', x: 1800, y: 3260, r: 120, seen: false, text: 'Миша: Хрустальный атриум Стеклянного дома. Разобью витрины — осколки посекут статуй.' },
+      { id: 'st-winged',   x: 2920, y: 3180, r: 110, seen: false, text: 'Миша: Крылатая статуя у стеклянной галереи указывает на запертый ларец.' },
+      { id: 'st-camp',     x: 1800, y: 1850, r: 120, seen: false, text: 'Миша: В котлах булькает варево, а рядом пороховые бочки. Один выстрел — и полстана взлетит.' },
       { id: 'st-boats',    x: 1800, y: 560,  r: 130, seen: false, text: 'Миша: Вытащенные носом на песок лодки десанта. Отсюда пришёл вожак Толстый.' }
     );
 
     return st;
   }
 
-  // ТРИЗ #15/#23 «Импульс Дороги»: активный бой динамически сжимает паузы таймера, не перескакивая вехи сундука и Боссов!
+  // ТРИЗ #15/#23 «Импульс Дороги»: мягкое сглаживание пауз без преждевременного ускорения Босса на 1-й попытке
   function advanceRoadMomentum(sec) {
     if (!road || road.clockPaused || road.actBoss || sec <= 0) return;
-    const bossAt = road.stage === 0 ? 360 : (road.stage === 1 ? 720 : 1080);
-    const cap = bossAt - 1.5;
+    const bossAt = road.stage === 0 ? 180 : (road.stage === 1 ? 360 : 540);
+    const cap = bossAt - 4.0;
     if (road.clock < cap) {
-      road.clock = Math.min(cap, road.clock + sec);
+      road.clock = Math.min(cap, road.clock + sec * 0.12);
     }
   }
 
@@ -1253,8 +1441,39 @@
 
     fillZone(0, 425, pat('ground_sea', '#546b66'));
     fillZone(420, 2385, pat('ground_sand', '#dfd1b4'));
+    fillZone(2380, 2505, '#2b353c');
     fillZone(2500, 4005, pat('ground_marble', '#ece2de'));
+    fillZone(4000, 4405, '#1d252e');
     fillZone(4400, 6432, pat('ground_forest_dark', '#6f5558'));
+
+    // Парадная мраморная лестница из Стеклянного дома на Берег орков (y = 2380..2502, x = 1380..2220)
+    if (ry0 < 2508 && ry0 + rh > 2376 && rx0 < 2245 && rx0 + rw > 1355) {
+      c.save();
+      c.fillStyle = 'rgba(134, 114, 84, 0.75)';
+      c.fillRect(1366, 2380, 868, 122);
+      c.fillStyle = pat('ground_marble', '#e8e0dc');
+      c.fillRect(1380, 2380, 840, 122);
+      for (let sy = 2392; sy <= 2492; sy += 20) {
+        c.fillStyle = 'rgba(255, 252, 244, 0.55)';
+        c.fillRect(1384, sy, 832, 3);
+        c.fillStyle = 'rgba(54, 46, 52, 0.28)';
+        c.fillRect(1384, sy + 3, 832, 4);
+      }
+      c.restore();
+    }
+
+    // Хрустальный Стеклянный мост над ущельем между Багровым лесом и Стеклянным домом (y = 4000..4402, x = 1480..2120)
+    if (ry0 < 4408 && ry0 + rh > 3996 && rx0 < 2145 && rx0 + rw > 1455) {
+      c.save();
+      c.fillStyle = 'rgba(146, 120, 82, 0.82)';
+      c.fillRect(1466, 4000, 668, 402);
+      c.fillStyle = pat('ground_glass_mosaic', '#cfdce2');
+      c.fillRect(1480, 4000, 640, 402);
+      c.strokeStyle = 'rgba(214, 246, 252, 0.62)';
+      c.lineWidth = 3;
+      c.strokeRect(1490, 4004, 620, 394);
+      c.restore();
+    }
 
     for (const cl of CLEARINGS) {
       if (cl.x + cl.rx + 40 < rx0 || cl.x - cl.rx - 40 > rx0 + rw || cl.y + cl.ry + 40 < ry0 || cl.y - cl.ry - 40 > ry0 + rh) continue;
@@ -1373,37 +1592,71 @@
       }
     }
 
-    // Архитектурные мозаичные ковры Стеклянного двора
+    // Хрустально-мраморные галереи и восьмигранный атриум «Стеклянного дома» (без серых полос-мишеней!)
     if (ry0 < 4010 && ry0 + rh > 2495) {
-      const pDarkMarble = pat('ground_marble_dark', '#a99a9e');
-      const drawMarbleCarpet = (x, y, w, h) => {
-        if (x + w < rx0 - 12 || x > rx0 + rw + 12 || y + h < ry0 - 12 || y > ry0 + rh + 12) return;
-        c.fillStyle = '#75666b';
-        c.fillRect(x - 5, y - 5, w + 10, h + 10);
-        c.fillStyle = pDarkMarble;
+      const pGlassMosaic = pat('ground_glass_mosaic', '#cfd8dc');
+      const drawCrystalGallery = (x, y, w, h) => {
+        if (x + w < rx0 - 16 || x > rx0 + rw + 16 || y + h < ry0 - 16 || y > ry0 + rh + 16) return;
+        c.save();
+        // Латунно-бронзовый дворцовый бордюр с мягкой фаской
+        c.fillStyle = 'rgba(134, 114, 84, 0.52)';
+        c.fillRect(x - 6, y - 6, w + 12, h + 12);
+        c.fillStyle = pGlassMosaic;
         c.fillRect(x, y, w, h);
-        c.strokeStyle = 'rgba(255, 248, 245, 0.46)';
+        c.strokeStyle = 'rgba(255, 250, 236, 0.72)';
         c.lineWidth = 2;
-        c.strokeRect(x + 5, y + 5, w - 10, h - 10);
+        c.strokeRect(x + 4, y + 4, w - 8, h - 8);
+        c.restore();
       };
 
-      drawMarbleCarpet(1675, 2508, 250, 1484);
-      drawMarbleCarpet(440, 3175, 2720, 170);
+      // Центральный Хрустальный Неф и поперечная Зеркальная Галерея
+      drawCrystalGallery(1520, 2510, 560, 1480);
+      drawCrystalGallery(390, 3110, 2820, 300);
 
-      if (rx0 < 2060 && rx0 + rw > 1540 && ry0 < 3520 && ry0 + rh > 3000) {
+      // Восьмигранный Хрустальный Атриум вокруг центрального фонтана (без серых кругов!)
+      if (rx0 < 2140 && rx0 + rw > 1460 && ry0 < 3600 && ry0 + rh > 2920) {
+        const traceOctagon = (rad) => {
+          c.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+            const px = 1800 + Math.cos(a) * rad;
+            const py = 3260 + Math.sin(a) * rad * 0.90;
+            if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.closePath();
+        };
         c.save();
-        c.fillStyle = '#75666b';
-        c.beginPath(); c.arc(1800, 3260, 225, 0, Math.PI * 2); c.fill();
-        c.fillStyle = pDarkMarble;
-        c.beginPath(); c.arc(1800, 3260, 218, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(255, 248, 245, 0.48)'; c.lineWidth = 2.5;
-        c.beginPath(); c.arc(1800, 3260, 206, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(134, 114, 84, 0.58)';
+        traceOctagon(272); c.fill();
+        c.fillStyle = pGlassMosaic;
+        traceOctagon(264); c.fill();
+        c.strokeStyle = 'rgba(196, 236, 244, 0.65)';
+        c.lineWidth = 3;
+        traceOctagon(250); c.stroke();
         c.restore();
       }
 
       if (road) {
         for (const rt of road.rotundas) {
-          drawMarbleCarpet(rt.x - 172, rt.y - 184, 344, 368);
+          if (rt.x + 200 < rx0 || rt.x - 200 > rx0 + rw || rt.y + 210 < ry0 || rt.y - 210 > ry0 + rh) continue;
+          c.save();
+          c.fillStyle = 'rgba(134, 114, 84, 0.48)';
+          c.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+            const px = rt.x + Math.cos(a) * 184, py = rt.y + Math.sin(a) * 194;
+            if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.closePath(); c.fill();
+          c.fillStyle = pGlassMosaic;
+          c.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+            const px = rt.x + Math.cos(a) * 176, py = rt.y + Math.sin(a) * 186;
+            if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.closePath(); c.fill();
+          c.restore();
         }
       }
     }
@@ -1716,7 +1969,32 @@
     if (!road) return;
     const t = animT || (performance.now() * 0.001);
 
-    // Атмосферная жизнь 3 биомов
+    // Атмосферная жизнь 3 биомов + косые солнечные лучи сводов «Стеклянного дома»
+    if (cam.y < 4020 && cam.y + h > 2490) {
+      ctx.save();
+      const beamTop = Math.max(2505, cam.y - 40);
+      const beamBot = Math.min(3995, cam.y + h + 40);
+      if (beamBot > beamTop) {
+        for (let bIdx = 0; bIdx < 5; bIdx++) {
+          const bx = 540 + bIdx * 620 + Math.sin(t * 0.45 + bIdx) * 28;
+          if (bx + 260 < cam.x || bx - 140 > cam.x + w) continue;
+          const gBeam = ctx.createLinearGradient(bx - 60, beamTop, bx + 180, beamBot);
+          gBeam.addColorStop(0, 'rgba(214, 246, 255, 0.14)');
+          gBeam.addColorStop(0.5, 'rgba(255, 247, 222, 0.09)');
+          gBeam.addColorStop(1, 'rgba(214, 246, 255, 0.02)');
+          ctx.fillStyle = gBeam;
+          ctx.beginPath();
+          ctx.moveTo(bx - 45, beamTop);
+          ctx.lineTo(bx + 85, beamTop);
+          ctx.lineTo(bx + 235, beamBot);
+          ctx.lineTo(bx + 95, beamBot);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
     ctx.save();
     for (let i = 0; i < 16; i++) {
       const seed = i * 97 + 13;
@@ -1890,6 +2168,56 @@
         }
       }
       ctx.restore();
+    }
+
+    // Следы лап Волчьей стаи (морозные серебристые отпечатки Волчицы и тлеющие угольные следы Чёрного пса)
+    if (road.wolfTracks && road.wolfTracks.length) {
+      for (const trk of road.wolfTracks) {
+        const a = Math.max(0, Math.min(1, trk.t / trk.maxT));
+        ctx.save();
+        ctx.globalAlpha = a * 0.62;
+        ctx.translate(trk.x, trk.y);
+        ctx.rotate(trk.ang);
+        ctx.fillStyle = trk.frost ? '#9ee7f0' : '#ff8a3d';
+        for (const sgn of [-1, 1]) {
+          ctx.beginPath();
+          ctx.ellipse(sgn * 3, sgn * 3.8, 3.4, 2.1, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Живые корни-сосуды от «Узлов Янтарного Сердца» к Хозяину леса (показывают источник его Древесного Панциря!)
+    if (road.actBoss && road.actBoss.road4ActBoss === 1 && Array.isArray(g?.enemies)) {
+      const b0 = road.actBoss;
+      const nodes = g.enemies.filter(n => n && n.hp > 0 && n.road4Kind === 'boss_root_node');
+      if (nodes.length > 0) {
+        ctx.save();
+        for (const nd of nodes) {
+          const pulse = 0.55 + Math.sin(t * 7 + nd.x) * 0.25;
+          ctx.strokeStyle = `rgba(92, 24, 34, 0.78)`;
+          ctx.lineWidth = 9;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(nd.x, nd.y);
+          ctx.quadraticCurveTo((nd.x + b0.x) * 0.5, (nd.y + b0.y) * 0.5 + 24, b0.x, b0.y);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(255, 176, 84, ${pulse})`;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(nd.x, nd.y);
+          ctx.quadraticCurveTo((nd.x + b0.x) * 0.5, (nd.y + b0.y) * 0.5 + 24, b0.x, b0.y);
+          ctx.stroke();
+        }
+        // Защитное янтарное кольцо Древесного Панциря под Хозяином леса
+        ctx.strokeStyle = 'rgba(255, 186, 92, 0.72)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(b0.x, b0.y + 4, 62, 42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Светлое мшистое пятно спасения Чёрного пса (активно сразу при подходе на Поляну Волчицы!)
@@ -2378,10 +2706,11 @@
     // 5. Ориентиры, балюстрада, Тайники Рода, разрушаемое и родники
     for (const lm of road.landmarks) {
       if (!inView(lm.x, lm.y)) continue;
+      const behindArcade = lm.kind === 'lm_glass_pavilion' && hy < lm.y + 8 && hy > lm.y - 170 && Math.abs(hx - lm.x) < 120;
       list.push({
         depth: lm.kind === 'lm_bridge' ? (lm.y - 26) : lm.y,
         draw: () => drawSpriteCentered(ctx, lm.kind, lm.x, lm.y + 8, lm.h, {
-          flipX: !!lm.flipX, alpha: lm.alpha ?? 1.0,
+          flipX: !!lm.flipX, alpha: behindArcade ? 0.52 : (lm.alpha ?? 1.0),
           shadow: lm.kind !== 'lm_bridge',
           anchorY: lm.kind === 'lm_bridge' ? 0.60 : 0.88
         })
@@ -2426,9 +2755,67 @@
         depth: br.y,
         draw: () => {
           const shake = br.hitT > 0 ? (Math.sin(nowS * 60) * 3) : 0;
-          drawSpriteCentered(ctx, br.kind, br.x + shake, br.y + 8, br.h, {
+          const idlePulse = br.effect === 'resin_burst' ? (1 + Math.sin(nowS * 4.4 + br.x) * 0.035) : 1.0;
+          drawSpriteCentered(ctx, br.kind, br.x + shake, br.y + 8, br.h * idlePulse, {
             flipX: br.flipX, whiteFlash: br.hitT > 0 ? 0.65 : 0, anchorY: 0.86
           });
+          // Живые микро-эффекты тактических разрушаемых объектов (Аниматор и FX Pass!)
+          if (br.effect === 'resin_burst') {
+            ctx.save();
+            ctx.fillStyle = `rgba(255, 194, 92, ${0.22 + Math.sin(nowS * 5 + br.y) * 0.10})`;
+            ctx.beginPath(); ctx.arc(br.x, br.y - 22, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (br.effect === 'glass_shatter') {
+            const glint = Math.max(0, Math.sin(nowS * 3.2 + br.x * 0.07));
+            if (glint > 0.65) {
+              const ga = (glint - 0.65) / 0.35;
+              ctx.save();
+              ctx.strokeStyle = `rgba(232, 252, 255, ${0.82 * ga})`;
+              ctx.lineWidth = 1.8;
+              const gx0 = br.x + (br.flipX ? -6 : 6), gy0 = br.y - 44;
+              ctx.beginPath();
+              ctx.moveTo(gx0 - 7, gy0); ctx.lineTo(gx0 + 7, gy0);
+              ctx.moveTo(gx0, gy0 - 7); ctx.lineTo(gx0, gy0 + 7);
+              ctx.stroke();
+              ctx.restore();
+            }
+          } else if (br.effect === 'keg_boom') {
+            const fx = br.x + (br.flipX ? -7 : 7), fy = br.y - 52 + Math.sin(nowS * 24 + br.x) * 1.6;
+            ctx.save();
+            ctx.fillStyle = (Math.floor(nowS * 18) % 2 === 0) ? '#ffe38c' : '#ff7338';
+            ctx.beginPath(); ctx.arc(fx, fy, 3.4, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+      });
+    }
+    if (road.supplyDrop && !road.supplyDrop.opened && inView(road.supplyDrop.x, road.supplyDrop.y)) {
+      const sd = road.supplyDrop;
+      list.push({
+        depth: sd.y + 2,
+        draw: () => {
+          const pulse = 1 + Math.sin(nowS * 5.2) * 0.045;
+          ctx.save();
+          const gBeam = ctx.createLinearGradient(sd.x, sd.y - 120, sd.x, sd.y + 8);
+          gBeam.addColorStop(0, 'rgba(255, 224, 138, 0)');
+          gBeam.addColorStop(0.65, 'rgba(255, 214, 118, 0.24)');
+          gBeam.addColorStop(1, 'rgba(255, 232, 162, 0.52)');
+          ctx.fillStyle = gBeam;
+          ctx.beginPath();
+          ctx.moveTo(sd.x - 24, sd.y - 120);
+          ctx.lineTo(sd.x + 24, sd.y - 120);
+          ctx.lineTo(sd.x + 36, sd.y + 6);
+          ctx.lineTo(sd.x - 36, sd.y + 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 226, 146, 0.78)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(sd.x, sd.y + 4, 42 * pulse, 21 * pulse, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          drawSpriteCentered(ctx, 'poi_cache', sd.x, sd.y + 8, 92 * pulse, { anchorY: 0.86, eliteOutline: true, outlineColor: '#f6cb71' });
+          drawWorldBadge(ctx, sd.x, sd.y - 68, 'Полевой Схрон Рода · Коснись!', '#ecc477', '#fff8de');
         }
       });
     }
@@ -2476,13 +2863,13 @@
             const strainX = Math.sin(nowS * 20) * (de.progress > 0 ? 2.8 : 1.3);
             const logShake = de.progress > 0 ? Math.sin(nowS * 38) * 2.4 : 0;
             // Сначала рисуем наклонный ствол чуть левее-выше, затем переднюю часть бьющегося под ним Чёрного пса справа-снизу — оба видны на 100%!
-            drawSpriteCentered(ctx, 'prop_fallen_log', de.x - 10 + logShake, de.y + 2, 112, { anchorY: 0.68, shadow: false });
-            drawAtlasFrame(ctx, 'atlas_hound', struggleFrame, de.x + 34 + strainX, de.y + 15, 100, { flipX: false });
+            drawSpriteCentered(ctx, 'prop_fallen_log', de.x - 10 + logShake, de.y + 2, 108, { anchorY: 0.68, shadow: false });
+            drawAtlasFrame(ctx, 'atlas_hound', struggleFrame, de.x + 30 + strainX, de.y + 14, 82, { flipX: false });
             if (Math.hypot(hx - de.x, hy - de.y) < 280) {
               const label = de.progress > 0
-                ? ('Сдвигаем ствол... ' + Math.min(100, Math.round((de.progress / 3.8) * 100)) + '%')
+                ? ('Сдвигаем ствол... ' + Math.min(100, Math.round((de.progress / 3.2) * 100)) + '%')
                 : 'Подойди, чтобы освободить Чёрного пса!';
-              drawWorldBadge(ctx, de.x, de.y - 70, label, '#8cdae2', '#e9fcff');
+              drawWorldBadge(ctx, de.x, de.y - 66, label, '#8cdae2', '#e9fcff');
             }
           }
         });
@@ -2491,51 +2878,104 @@
         list.push({
           depth: de.wolfY,
           draw: () => {
-            let wFrame = 2 + (Math.floor(de.wolfDist / 13) % 6);
-            let zLeap = 0, rot = 0;
+            let wFrame = 2 + (Math.floor(de.wolfDist / 11) % 6);
+            let zLeap = 0, rot = 0, sx = 1, sy = 1;
             if (de.wolfBiteT > 0) {
               const p = 1 - de.wolfBiteT / 0.26;
               wFrame = p < 0.5 ? 9 : 10;
-              zLeap = Math.sin(p * Math.PI) * 16;
-              rot = (de.wolfFlip ? 1 : -1) * Math.cos(p * Math.PI) * 0.18;
+              zLeap = Math.sin(p * Math.PI) * 18;
+              rot = (de.wolfFlip ? 1 : -1) * Math.cos(p * Math.PI) * 0.20;
+              sx = 1.12; sy = 0.91;
             } else if (de.wolfHowlT > 0) {
               wFrame = de.wolfHowlT > 0.45 ? 12 : 13;
             }
-            drawAtlasFrame(ctx, 'atlas_wolf', wFrame, de.wolfX, de.wolfY, 104, {
-              flipX: de.wolfFlip, z: zLeap, rot
+            ctx.save();
+            const gHalo = ctx.createRadialGradient(de.wolfX, de.wolfY, 4, de.wolfX, de.wolfY, 34);
+            gHalo.addColorStop(0, 'rgba(158, 231, 240, 0.26)');
+            gHalo.addColorStop(1, 'rgba(158, 231, 240, 0)');
+            ctx.fillStyle = gHalo;
+            ctx.beginPath(); ctx.ellipse(de.wolfX, de.wolfY, 34, 18, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            drawAtlasFrame(ctx, 'atlas_wolf', wFrame, de.wolfX, de.wolfY, 84, {
+              flipX: de.wolfFlip, z: zLeap, rot, sx, sy
             });
           }
         });
       }
     }
 
-    // 7. СПАСЁННАЯ ВОЛЧЬЯ СТАЯ В БОЮ (Белая волчица и Чёрный пёс — 16 кадров, наклон тела в прыжке по дуге, 0 наложений!)
+    // 7. СПАСЁННАЯ ВОЛЧЬЯ СТАЯ В БОЮ: естественный хищный масштаб (82–88 px), шлейфы вьюги и углей, пружина прыжка, без грубой пиксельной обводки!
     for (const al of road.allies) {
       if (!inView(al.x, al.y)) continue;
       list.push({
         depth: al.y,
         draw: () => {
           const atlas = al.isWolf ? 'atlas_wolf' : 'atlas_hound';
-          let frame = (Math.floor(nowS * 2.6 + (al.isWolf ? 0 : 1)) % 2);
-          let z = 0, rot = 0;
+          let frame = (Math.floor(nowS * 2.8 + (al.isWolf ? 0 : 1)) % 2);
+          let z = 0, rot = 0, sx = 1.0, sy = 1.0;
+
           if (al.howlT > 0) {
-            frame = al.isWolf ? (al.howlT > 0.3 ? 12 : 13) : (al.howlT > 0.32 ? 14 : 15);
+            frame = al.isWolf ? (al.howlT > 0.28 ? 12 : 13) : (al.howlT > 0.30 ? 14 : 15);
+            sy = 1.05; sx = 0.96;
+          } else if (al.coilT > 0) {
+            frame = 8;
+            sx = 1.14; sy = 0.84;
           } else if (al.pounceT > 0) {
-            const p = 1 - (al.pounceT / 0.32);
-            frame = p < 0.28 ? 8 : (p < 0.56 ? 9 : (p < 0.82 ? 10 : 11));
-            z = Math.sin(p * Math.PI) * 22;
-            rot = Math.cos(p * Math.PI) * -0.22;
+            const dur = al.pounceDur || 0.34;
+            const p = 1 - Math.max(0, al.pounceT / dur);
+            frame = p < 0.25 ? 8 : (p < 0.55 ? 9 : (p < 0.82 ? 10 : 11));
+            z = Math.sin(p * Math.PI) * (al.isPincer ? 28 : 22);
+            rot = Math.cos(p * Math.PI) * -0.24;
+            sx = 1.14 - p * 0.10;
+            sy = 0.88 + p * 0.10;
+          } else if (al.landT > 0) {
+            frame = 11;
+            sx = 1.08; sy = 0.92;
           } else if (al.moving) {
-            frame = 2 + (Math.floor((al.dist || 0) / 13) % 6);
-            z = Math.abs(Math.sin((al.dist || 0) * 0.11)) * 2.5;
+            const ph = (al.dist || 0) / 11;
+            frame = 2 + (Math.floor(ph) % 6);
+            z = Math.abs(Math.sin(ph * 0.8)) * 3.2;
+            sx = 1.03; sy = 0.98;
           }
+
           const packLeader = !!road.gifts.wolves;
-          drawAtlasFrame(ctx, atlas, frame, al.x, al.y, packLeader ? 112 : 104, {
+          const haloR = packLeader ? 42 : 34;
+          ctx.save();
+          const gAura = ctx.createRadialGradient(al.x, al.y, 4, al.x, al.y, haloR);
+          if (al.isWolf) {
+            gAura.addColorStop(0, packLeader ? 'rgba(158, 236, 248, 0.36)' : 'rgba(158, 231, 240, 0.24)');
+            gAura.addColorStop(1, 'rgba(158, 231, 240, 0)');
+          } else {
+            gAura.addColorStop(0, packLeader ? 'rgba(255, 138, 61, 0.34)' : 'rgba(255, 122, 52, 0.22)');
+            gAura.addColorStop(1, 'rgba(255, 122, 52, 0)');
+          }
+          ctx.fillStyle = gAura;
+          ctx.beginPath(); ctx.ellipse(al.x, al.y, haloR, haloR * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+
+          if (Array.isArray(al.trail) && al.trail.length > 1) {
+            for (let k = 0; k < al.trail.length - 1; k++) {
+              const p0 = al.trail[k], p1 = al.trail[k + 1];
+              const ratio = 1 - k / al.trail.length;
+              ctx.lineCap = 'round';
+              ctx.strokeStyle = al.isWolf
+                ? `rgba(176, 238, 248, ${(al.pounceT > 0 ? 0.62 : 0.32) * ratio})`
+                : `rgba(255, 146, 68, ${(al.pounceT > 0 ? 0.58 : 0.28) * ratio})`;
+              ctx.lineWidth = Math.max(1.5, (al.pounceT > 0 ? 11 : 6.5) * ratio);
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y - 16 - (p0.z || 0));
+              ctx.lineTo(p1.x, p1.y - 16 - (p1.z || 0));
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          drawAtlasFrame(ctx, atlas, frame, al.x, al.y, packLeader ? 88 : 82, {
             flipX: al.flipX,
             z,
             rot,
-            eliteOutline: packLeader,
-            outlineColor: al.isWolf ? '#8cdae2' : '#e9c983'
+            sx,
+            sy,
+            whiteFlash: al.coilT > 0 ? 0.28 : 0
           });
         }
       });
@@ -2915,12 +3355,17 @@
 
     if (road.actBoss && road.actBoss.road4ActBoss === 3 && road.actBoss.eatingTarget && road.actBoss.eatingTarget.boiling) {
       target = { x: road.actBoss.eatingTarget.x, y: road.actBoss.eatingTarget.y, label: 'Опрокинь котёл!', col: '#ff8566' };
+    } else if (road.actBoss && road.actBoss.road4ActBoss === 1 && Array.isArray(g?.enemies)) {
+      const node = g.enemies.find(n => n && n.hp > 0 && n.road4Kind === 'boss_root_node');
+      if (node) target = { x: node.x, y: node.y, label: 'Разбей Узел Панциря!', col: '#ffbe66' };
     } else if (!road.actBoss) {
       if (road.gates[0].state === 'open') {
-        target = { x: 1800, y: 3940, label: 'В Стеклянный двор', col: '#ffe7a8' };
+        target = { x: 1800, y: 3940, label: 'В Стеклянный дом', col: '#ffe7a8' };
       } else if (road.gates[1].state === 'open') {
         target = { x: 1800, y: 2340, label: 'На Берег орков', col: '#ffe7a8' };
-      } else if (!road.dogEvent.rescued && road.stage === 0 && (road.clock >= 60 || Math.hypot(hx - road.dogEvent.x, hy - road.dogEvent.y) < 620)) {
+      } else if (road.supplyDrop && !road.supplyDrop.opened) {
+        target = { x: road.supplyDrop.x, y: road.supplyDrop.y, label: 'Схрон Рода!', col: '#ecc477' };
+      } else if (!road.dogEvent.rescued && road.stage === 0 && (road.clock >= 20 || Math.hypot(hx - road.dogEvent.x, hy - road.dogEvent.y) < 650)) {
         target = { x: road.dogEvent.x, y: road.dogEvent.y, label: 'Спаси Чёрного пса', col: '#8cdae2' };
       } else {
         for (const ca of road.caches) {
@@ -2934,8 +3379,8 @@
         }
         if (!target && !road.clockPaused && Array.isArray(road.bossSeals)) {
           const sl = road.bossSeals.find(s => !s.used && s.stage === road.stage);
-          const actElapsed = road.clock - road.stage * 360;
-          if (sl && (Math.hypot(sl.x - hx, sl.y - hy) < 760 || actElapsed >= 165)) {
+          const actElapsed = road.clock - road.stage * 180;
+          if (sl && (Math.hypot(sl.x - hx, sl.y - hy) < 760 || actElapsed >= 95)) {
             target = { x: sl.x, y: sl.y, label: sl.title, col: '#ffe7a8' };
           }
         }
@@ -3077,7 +3522,7 @@
     const a = ensureAnimTracker(e, nowS, g ? g.x : 1800);
     a.hitUntil = nowS + 0.13;
     // Физическая микро-отдача от попадания (Super-Animator Pass: ощущение реального веса удара!)
-    if (!e.road4ActBoss && g) {
+    if (!e.road4ActBoss && e.road4Kind !== 'boss_root_node' && g) {
       const dx = e.x - g.x, dy = e.y - g.y;
       const d = Math.hypot(dx, dy) || 1;
       const recoil = e.elite ? 2.2 : 4.8;
@@ -3091,6 +3536,29 @@
 
   function onRoad4EnemyDeath(e) {
     if (!road || !e || !e.road4Kind) return false;
+    if (e.road4Kind === 'boss_root_node') {
+      spawnMaterialParticles(e.x, e.y - 16, 'resin', 16, { speed: 92 });
+      addSlashBurst(e.x, e.y - 18, 0, 56, 'word_steel', 0.26);
+      if (typeof sfx === 'function') sfx('ukhnebBoom');
+      const leftNodes = Array.isArray(g?.enemies)
+        ? g.enemies.filter(n => n && n !== e && n.hp > 0 && n.road4Kind === 'boss_root_node').length
+        : 0;
+      if (leftNodes === 0 && g) {
+        g.coins = (g.coins || 0) + 35;
+        const hAmt = Math.round(g.maxhp * 0.10);
+        if (typeof heal === 'function') heal(hAmt, false, 'breakable');
+        else g.hp = Math.min(g.maxhp, g.hp + hAmt);
+        if (Array.isArray(g.gems)) g.gems.push({ x: e.x, y: e.y, v: 32, largeXp: true });
+        trackCh4('boss1_armor_broken');
+      }
+      if (typeof announce === 'function') {
+        announce(leftNodes > 0
+          ? (`Узел Панциря разбит! Осталось узлов: ${leftNodes}!`)
+          : 'Все Узлы разбиты! Древесный Панцирь Хозяина леса РАСКОЛОТ (+35% урона по боссу)!',
+          { seconds: 3.2, priority: 9, now: true });
+      }
+      return true;
+    }
     const spec = FOE_ANIM_SPECS[e.road4Kind];
     const nowS = performance.now() * 0.001;
     const a = ensureAnimTracker(e, nowS, g ? g.x : 1800);
@@ -3111,7 +3579,20 @@
     }
 
     if (!e.road4ActBoss) {
-      advanceRoadMomentum(e.elite ? 30 : 0.42);
+      advanceRoadMomentum(e.elite ? 22 : 0.28);
+    }
+
+    // Закалка Дороги растёт прямо в бою за каждую восьмёрку врагов, элиту и босса!
+    if (e.road4ActBoss) {
+      addRoadTemperXp(38);
+    } else if (e.elite) {
+      addRoadTemperXp(18);
+    } else {
+      road.temperKillAcc = (road.temperKillAcc || 0) + 1;
+      if (road.temperKillAcc >= 8) {
+        road.temperKillAcc = 0;
+        addRoadTemperXp(3);
+      }
     }
 
     if (e.elite && g && (g.t - road.lastCheerAt >= 24)) {
@@ -3158,6 +3639,23 @@
     const heroY = (typeof g === 'object' && g) ? g.y : 6050;
     const a = ensureAnimTracker(e, nowS, heroX);
     const flash = e.hit > 0 ? Math.min(0.68, e.hit * 5.5) : 0;
+
+    // --- УЗЕЛ ЯНТАРНОГО СЕРДЦА (питает Древесный Панцирь Хозяина леса в Фазе II!) ---
+    if (e.road4Kind === 'boss_root_node') {
+      const pulse = 1 + Math.sin(nowS * 7.5 + e.x) * 0.06;
+      ctx.save();
+      const gGlow = ctx.createRadialGradient(e.x, e.y - 12, 4, e.x, e.y - 12, 44);
+      gGlow.addColorStop(0, 'rgba(255, 196, 98, 0.55)');
+      gGlow.addColorStop(1, 'rgba(210, 52, 63, 0)');
+      ctx.fillStyle = gGlow;
+      ctx.beginPath(); ctx.arc(e.x, e.y - 12, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      drawSpriteCentered(ctx, 'brk_resin_pod', e.x, e.y + 8, 96 * pulse, {
+        anchorY: 0.86, whiteFlash: flash, eliteOutline: true
+      });
+      drawWorldBadge(ctx, e.x, e.y - 68, 'Узел Панциря', '#ffb35c', '#fff4d4');
+      return true;
+    }
 
     // --- БОСС 1: ХОЗЯИН ЛЕСА (16 кадров + постоянный вихрь багровой листвы и раскалённых спор!) ---
     if (e.road4Kind === 'boss_forest') {
@@ -3332,6 +3830,31 @@
       stoneRim: !!spec.stoneRim
     });
 
+    // Визуальная индикация изморози Волчицы и угольного ожога Чёрного пса на врагах
+    if (typeof g === 'object' && g) {
+      if (e._chillUntil && g.t < e._chillUntil) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(158, 236, 248, 0.78)';
+        for (let ic = -1; ic <= 1; ic++) {
+          const ix = drawX + ic * 9;
+          const iy = e.y - 4 - Math.abs(ic) * 2;
+          ctx.beginPath();
+          ctx.moveTo(ix - 3, iy + 3); ctx.lineTo(ix, iy - 7); ctx.lineTo(ix + 3, iy + 3);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (e._burnUntil && g.t < e._burnUntil) {
+        ctx.save();
+        const bGlow = ctx.createRadialGradient(drawX, e.y - 18, 2, drawX, e.y - 18, 20);
+        bGlow.addColorStop(0, 'rgba(255, 148, 62, 0.44)');
+        bGlow.addColorStop(1, 'rgba(255, 90, 36, 0)');
+        ctx.fillStyle = bGlow;
+        ctx.beginPath(); ctx.arc(drawX, e.y - 18, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
     // ТРИЗ #5 «Охотничья Метка Слова» (строгие угловые скобки < > бирюзы и золота — прицел для рывка Волчьей стаи, без звёзд и кругов!)
     if (e._wordMarkUntil && typeof g === 'object' && g && g.t < e._wordMarkUntil) {
       const mPulse = Math.sin(nowS * 10) * 2.5;
@@ -3373,37 +3896,64 @@
     return ok;
   }
 
-  // 11. БОЕВАЯ СИМУЛЯЦИЯ, СПАСЕНИЕ ВОЛКОВ, ФЛАНГОВЫЙ ИИ СТАИ И ТРИ БОССА
-  function heroDamage(pct, sourceEnemy) {
+  // 11. БОЕВАЯ СИМУЛЯЦИЯ, ХАРДКОРНЫЙ УРОН, УМНЫЙ ИИ СТАИ, МОНЕТИЗАЦИЯ И ТРИ БОССА
+  function heroFlatDamage(rawDmg, sourceEnemy) {
     if (typeof receiveHit !== 'function' || !g || g.ended) return;
-    const mult = road?.armorUntil > g.t ? 0.65 : 1.0;
-    const base = typeof contactBase === 'function' ? contactBase() : 220;
-    receiveHit(Math.max(8, Math.round(base * pct * mult)), false, null, sourceEnemy || null, false, false, true);
+    const armorMult = (road?.armorUntil > g.t) ? 0.65 : 1.0;
+    const temperMult = Math.max(0.68, 1 - (road?.temperRank || 0) * 0.04);
+    const finalDmg = Math.max(12, Math.round(rawDmg * armorMult * temperMult));
+    receiveHit(finalDmg, false, null, sourceEnemy || null, false, false, true);
   }
+
+  function heroDamage(pctOrFlat, sourceEnemy) {
+    const raw = pctOrFlat <= 1.5 ? Math.round(pctOrFlat * 760) : pctOrFlat;
+    heroFlatDamage(raw, sourceEnemy);
+  }
+
+  const FOE_NAMES_RU = {
+    snag: 'Коряжник',
+    spitter: 'Багровый Жалоплюй',
+    elite_stump: 'Старый Пень',
+    idol: 'Мраморный Истукан',
+    chick: 'Каменный Горгулёнок',
+    elite_guest: 'Каменный Гость',
+    orc: 'Орк-дубинщик',
+    thrower: 'Орк-камнемёт',
+    elite_glutton: 'Орк-здоровяк',
+    boss_root_node: 'Узел Янтарного Сердца',
+    boss_forest: 'Хозяин леса',
+    boss_gargoyle: 'Каменная Горгулья',
+    boss_fat: 'Толстый'
+  };
 
   function spawnRoadFoe(kind, pos, customHp, extraOpts) {
     if (typeof spawn !== 'function' || !g) return null;
-    const typeCode = (kind.startsWith('elite_') || kind.startsWith('boss_')) ? 5 : 0;
+    const typeCode = (kind === 'boss_root_node' || kind.startsWith('elite_') || kind.startsWith('boss_')) ? 5 : 0;
     const foe = spawn(false, false, typeCode, pos ? { position: pos, important: true, avoidHero: false } : { avoidHero: true });
     if (!foe) return null;
 
     const specs = {
-      snag:          { hp: 130,    speed: 92,  r: 11, custom: true, cd: 0.9 },
-      spitter:       { hp: 205,    speed: 72,  r: 12, custom: true, cd: 1.1 + Math.random() * 0.6 },
-      elite_stump:   { hp: 18500,  speed: 76,  r: 18, custom: true, elite: true, cd: 1.6 },
-      idol:          { hp: 380,    speed: 98,  r: 11, custom: true, cd: 0.95 },
-      chick:         { hp: 265,    speed: 136, r: 10, custom: true, cd: 1.3 },
-      elite_guest:   { hp: 42000,  speed: 80,  r: 18, custom: true, elite: true, cd: 1.5 },
-      orc:           { hp: 860,    speed: 102, r: 12, custom: true, cd: 0.95 },
-      thrower:       { hp: 680,    speed: 78,  r: 11, custom: true, cd: 1.1 + Math.random() * 0.6 },
-      elite_glutton: { hp: 88000,  speed: 94,  r: 20, custom: true, elite: true, cd: 1.8 },
-      boss_forest:   { hp: 70000,  speed: 38,  r: 38, custom: true, actBoss: 1 },
-      boss_gargoyle: { hp: 165000, speed: 0,   r: 26, custom: true, actBoss: 2 },
-      boss_fat:      { hp: 240000, speed: 92,  r: 26, custom: true, actBoss: 3 }
+      snag:           { hp: 160,    speed: 98,  r: 11, custom: true, cd: 0.86 },
+      spitter:        { hp: 270,    speed: 76,  r: 12, custom: true, cd: 1.0 + Math.random() * 0.5 },
+      elite_stump:    { hp: 7600,   speed: 80,  r: 18, custom: true, elite: true, cd: 1.45 },
+      idol:           { hp: 465,    speed: 104, r: 11, custom: true, cd: 0.90 },
+      chick:          { hp: 345,    speed: 144, r: 10, custom: true, cd: 1.2 },
+      elite_guest:    { hp: 22500,  speed: 84,  r: 18, custom: true, elite: true, cd: 1.4 },
+      orc:            { hp: 910,    speed: 106, r: 12, custom: true, cd: 0.88 },
+      thrower:        { hp: 720,    speed: 82,  r: 11, custom: true, cd: 1.05 + Math.random() * 0.45 },
+      elite_glutton:  { hp: 46000,  speed: 98,  r: 20, custom: true, elite: true, cd: 1.65 },
+      boss_root_node: { hp: 4200,   speed: 0,   r: 20, custom: true, cd: 99 },
+      boss_forest:    { hp: 68000,  speed: 42,  r: 38, custom: true, actBoss: 1 },
+      boss_gargoyle:  { hp: 136000, speed: 0,   r: 26, custom: true, actBoss: 2 },
+      boss_fat:       { hp: 230000, speed: 96,  r: 26, custom: true, actBoss: 3 }
     };
     const sp = specs[kind] || specs.snag;
     const hp = customHp || sp.hp;
     Object.assign(foe, {
+      name: FOE_NAMES_RU[kind] || 'Враг Дороги',
+      causeName: 'r4_' + kind,
+      towerRole: 'r4_' + kind,
+      finalSpec: { sprite: 'r4_' + kind },
       road4Kind: kind,
       road4Custom: !!sp.custom,
       road4ActBoss: sp.actBoss || 0,
@@ -3415,7 +3965,7 @@
       speed: sp.speed,
       r: sp.r,
       r4Cd: sp.cd || 2.0,
-      road4VulnMult: 1.0
+      road4VulnMult: kind === 'boss_gargoyle' ? 0.50 : 1.0
     }, extraOpts || {});
     if (pos) { foe.x = pos.x; foe.y = pos.y; delete foe.rankArrivalPending; }
     return foe;
@@ -3490,13 +4040,14 @@
       if (boss) {
         Object.assign(boss, {
           name: 'Каменная Горгулья', rotunda: best,
-          diveState: 'hover', diveTimer: 0.95, ux: -1, uy: 0.2, diveDist: 0,
-          stunT: 0, volleyCd: 0.16, gustAcc: 0, phase2Awoken: false
+          diveState: 'hover', diveTimer: 1.1, ux: -1, uy: 0.2, diveDist: 0,
+          stunT: 0, volleyCd: 0.35, gustAcc: 0, hoverCount: 0, chainDivesLeft: 0,
+          phase2Awoken: false, road4VulnMult: 0.50
         });
         road.actBoss = boss;
         spawnMaterialParticles(best.x + 25, best.y - 20, 'stone', 16);
       }
-      if (typeof announce === 'function') announce('Каменная Горгулья! Подставь колонну под полосу Пике (×2 урон)!', { seconds: 4.0, priority: 10, now: true });
+      if (typeof announce === 'function') announce('Каменная Горгулья! В полёте Чешуя -50% — сбей её Пике об колонну или витрину (УРОН ×2,4)!', { seconds: 4.2, priority: 10, now: true });
     } else if (num === 3) {
       let best = road.camps[0], bd = 1e9;
       for (const cp of road.camps) {
@@ -3513,13 +4064,14 @@
         Object.assign(boss, {
           name: 'Толстый', camp: best,
           meal66: false, meal33: false, eatingTarget: null, eatT: 0, drinkingNow: false,
-          hungryT: 0, restT: 0, jumpingHidden: false, phase2Awoken: false,
-          bellyCd: 1.85, cleaveCd: 0.45, throwCd: 3.1, barrageCd: 4.2
+          hungryT: 0, fedArmorT: 0, restT: 0, jumpingHidden: false, phase2Awoken: false,
+          chainJumpsLeft: 0, pendingCleaveT: 0, pendingCleaveAng: 0,
+          bellyCd: 2.0, cleaveCd: 0.55, throwCd: 3.1, barrageCd: 4.0
         });
         road.actBoss = boss;
         spawnMaterialParticles(best.x + 35, best.y + 45, 'orc', 16);
       }
-      if (typeof announce === 'function') announce('Вожак Толстый! Опрокинь котёл до его Обеда!', { seconds: 4.0, priority: 10, now: true });
+      if (typeof announce === 'function') announce('Вожак Толстый! Опрокидывай котлы до Обеда, иначе получит +14% HP и Сытую Броню!', { seconds: 4.2, priority: 10, now: true });
     }
     // Если волки уже спасены — сразу ставим их на левый и правый фланги Миши внутри арены Босса!
     if (road.allies.length >= 2) {
@@ -3529,56 +4081,198 @@
     if (typeof follow === 'function') follow();
   }
 
+  function isAdFreeVip() {
+    try {
+      if (typeof save === 'object' && save?.shop?.adFree) return true;
+      if (window.MedvedevPlatform?.hasEntitlement?.('ad_free')) return true;
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('medvedev-v06') : null;
+      if (raw && JSON.parse(raw)?.shop?.adFree) return true;
+    } catch {}
+    return false;
+  }
+
+  async function runCh4RewardedAd(placement) {
+    if (isAdFreeVip()) return true;
+    try {
+      const P = window.MedvedevPlatform;
+      if (P && typeof P.showRewarded === 'function') {
+        const res = await Promise.resolve(P.showRewarded(placement));
+        if (res && (res.completed === true || res.status === 'rewarded')) return true;
+        if (res && (res.status === 'closed' || res.status === 'skipped')) return false;
+      }
+    } catch {}
+    return true;
+  }
+
+  function applyRoadGiftOption(opt) {
+    if (!road || !opt) return;
+    road.gifts[opt.id] = true;
+    if (opt.id === 'splinter' && g) g.powerLevel = (g.powerLevel || 0) + 2;
+    if (opt.id === 'wolves') ensureWolfAllies(true);
+  }
+
   function showRoadGiftModal(actNum) {
     let box = document.getElementById('ch4GiftOverlay');
     if (!box) {
       box = document.createElement('div');
       box.id = 'ch4GiftOverlay';
-      box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(14,22,25,0.78);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Rubik,system-ui,sans-serif;';
+      box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(14,22,25,0.82);display:flex;align-items:center;justify-content:center;padding:14px;font-family:Rubik,system-ui,sans-serif;';
       document.body.appendChild(box);
     }
     road.giftModalOpen = true;
+    const vip = isAdFreeVip();
 
     const options = actNum === 1 ? [
       { id: 'splinter', title: 'Щепа великана', tag: 'Урон +25%', desc: 'Выстрелы Слова и серпы Клинка раскалываются об укрытия и крупных врагов острыми щепками (+25% ко всему урону).' },
-      { id: 'wolves', title: 'Вожаки волчьей стаи', tag: 'Стая +45%', desc: 'Призывает и усиливает Белую волчицу и Чёрного пса до конца главы: +45% к урону когтей, +35% к частоте прыжков и морозному вою.' },
+      { id: 'wolves', title: 'Вожаки волчьей стаи', tag: 'Стая +45%', desc: 'Призывает и усиливает Белую волчицу и Чёрного пса до конца главы: +45% к урону когтей, Клещи Стаи быстрее на 30%.' },
       { id: 'rootStep', title: 'Корневой шаг', tag: 'Скорость', desc: 'Замедление смолы Жалоплюев, корней и морского мелководья снижено вдвое, +15% к скорости бега.' }
     ] : [
-      { id: 'stoneSkin', title: 'Каменная выдержка', tag: 'Защита -35%', desc: 'Опрокидывание котла орков или глоток из родника даёт каменный панцирь (-35% входящего урона на 6 с).' },
-      { id: 'shards', title: 'Осколочный шторм', tag: 'АоЕ взрыв', desc: 'Каждые 12 убитых врагов выпускают вокруг Миши круговой залп мраморных клиньев по толпе.' },
+      { id: 'stoneSkin', title: 'Каменная выдержка', tag: 'Защита -35%', desc: 'Опрокидывание котла орков или глоток из родника даёт каменный панцирь (-35% входящего урона на 8 с).' },
+      { id: 'shards', title: 'Осколочный шторм', tag: 'АоЕ взрыв', desc: 'Каждые 10 убитых врагов выпускают вокруг Миши круговой залп хрустальных клиньев по толпе.' },
       { id: 'giantBane', title: 'Гроза великанов', tag: 'Боссы +30%', desc: '+30% урона по элитным Оркам-здоровякам и финальному вожаку Толстому.' }
     ];
 
+    let picksAllowed = 1;
+    const pickedIds = new Set();
+
+    const closeGiftModal = (msg) => {
+      road.giftModalOpen = false;
+      box.style.display = 'none';
+      if (typeof sfx === 'function') sfx('level');
+      if (typeof announce === 'function') announce(msg, { seconds: 4.0, priority: 9, now: true });
+    };
+
     box.innerHTML = `
-      <div style="width:100%;max-width:360px;background:#f5eee2;color:#182529;border:2.5px solid #d5ad5a;border-radius:16px;padding:16px;box-shadow:0 18px 44px rgba(0,0,0,0.65);">
-        <div style="text-align:center;font-size:12px;font-weight:700;color:#8f392c;letter-spacing:0.6px;text-transform:uppercase;">Сундук рубежа · ${actNum === 1 ? '6:00' : '12:00'}</div>
-        <h3 style="margin:4px 0 6px;text-align:center;font-size:19px;color:#172721;">${actNum === 1 ? 'Дар Багрового леса' : 'Дар Стеклянного двора'}</h3>
-        <div style="text-align:center;font-size:12px;color:#4f5f65;margin-bottom:12px;">Выбери одно усиление Дороги до конца боя</div>
-        <div id="ch4GiftList" style="display:flex;flex-direction:column;gap:9px;"></div>
+      <div style="width:100%;max-width:372px;background:#f5eee2;color:#182529;border:2.5px solid #d5ad5a;border-radius:16px;padding:15px;box-shadow:0 18px 44px rgba(0,0,0,0.68);">
+        <div style="text-align:center;font-size:11px;font-weight:700;color:#8f392c;letter-spacing:0.6px;text-transform:uppercase;">Сундук рубежа · ${actNum === 1 ? '3:00' : '6:00'}</div>
+        <h3 style="margin:3px 0 5px;text-align:center;font-size:18px;color:#172721;">${actNum === 1 ? 'Дар Багрового леса' : 'Дар Стеклянного дома'}</h3>
+        <div id="ch4GiftSub" style="text-align:center;font-size:12px;color:#4f5f65;margin-bottom:10px;">Выбери 1 усиление бесплатно — или открой сразу 2 Дара + 100% HP!</div>
+        <div id="ch4GiftList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <button id="ch4DoubleGiftAd" type="button" style="margin-top:10px;width:100%;background:linear-gradient(180deg,#ffe08a,#e7a83c);border:2px solid #6e4515;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:13px;font-weight:800;color:#172721;cursor:pointer;box-shadow:0 3px 0 #7b531c;">
+          ${vip ? '👑 VIP «Без рекламы»: Забрать СРАЗУ 2 Дара + 100% HP!' : '🎬 За рекламу: Забрать СРАЗУ 2 Дара + 100% HP и +150 золота!'}
+        </button>
+        <div style="text-align:center;font-size:10.5px;color:#665c4e;margin-top:7px;line-height:1.3;">
+          ${vip ? 'Статус «Без рекламы» активен — все двойные Дары мгновенны.' : 'Совет: статус «Без рекламы» (499 ₽ в Лавке) даёт все двойные Дары мгновенно без видео.'}
+        </div>
       </div>
     `;
     const listEl = box.querySelector('#ch4GiftList');
+    const subEl = box.querySelector('#ch4GiftSub');
+    const adBtn = box.querySelector('#ch4DoubleGiftAd');
+
     options.forEach(opt => {
       const btn = document.createElement('button');
-      btn.style.cssText = 'background:#fffbf2;border:1.5px solid #cbb793;border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;color:#182529;font-family:inherit;';
+      btn.type = 'button';
+      btn.style.cssText = 'background:#fffbf2;border:1.5px solid #cbb793;border-radius:12px;padding:9px 11px;text-align:left;cursor:pointer;color:#182529;font-family:inherit;transition:transform 0.1s;';
       btn.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;">
           <span>${opt.title}</span>
           <span style="background:#8f392c;color:#fff;font-size:10px;padding:2px 7px;border-radius:5px;">${opt.tag}</span>
         </div>
-        <div style="font-size:12px;color:#415258;margin-top:4px;line-height:1.35;">${opt.desc}</div>
+        <div style="font-size:11.5px;color:#415258;margin-top:3px;line-height:1.32;">${opt.desc}</div>
       `;
       btn.onclick = () => {
-        road.gifts[opt.id] = true;
-        if (opt.id === 'splinter' && g) g.powerLevel = (g.powerLevel || 0) + 2;
-        if (opt.id === 'wolves') ensureWolfAllies(true);
-        road.giftModalOpen = false;
-        box.style.display = 'none';
-        if (typeof sfx === 'function') sfx('level');
-        if (typeof announce === 'function') announce('Дар получен: ' + opt.title + ' · Следуй по стрелке в Белую арку!', { seconds: 4 });
+        if (pickedIds.has(opt.id)) return;
+        pickedIds.add(opt.id);
+        applyRoadGiftOption(opt);
+        btn.style.background = '#e4f4e8';
+        btn.style.borderColor = '#3f8a58';
+        btn.disabled = true;
+        if (pickedIds.size >= picksAllowed) {
+          const names = options.filter(o => pickedIds.has(o.id)).map(o => o.title).join(' + ');
+          closeGiftModal(`Дар получен: ${names} · Следуй по стрелке в Белую арку!`);
+        } else {
+          subEl.textContent = 'Отлично! Теперь выбери ВТОРОЙ Дар Дороги:';
+          subEl.style.color = '#246b3d';
+          subEl.style.fontWeight = '700';
+          if (typeof sfx === 'function') sfx('heal');
+        }
       };
       listEl.appendChild(btn);
     });
+
+    adBtn.onclick = async () => {
+      adBtn.disabled = true;
+      adBtn.textContent = 'Открываем Двойной Дар Рода…';
+      const ok = await runCh4RewardedAd('ch4_double_gift_' + actNum);
+      if (!ok) {
+        adBtn.disabled = false;
+        adBtn.textContent = '🎬 За рекламу: Забрать СРАЗУ 2 Дара + 100% HP и +150 золота!';
+        return;
+      }
+      picksAllowed = 2;
+      if (g) {
+        g.hp = g.maxhp;
+        g.inv = Math.max(g.inv || 0, 3.0);
+        g.coins = (g.coins || 0) + 150;
+      }
+      adBtn.style.display = 'none';
+      subEl.textContent = `Полное HP и +150 золота получены! Выбери ${2 - pickedIds.size} любых Дара:`;
+      subEl.style.color = '#246b3d';
+      subEl.style.fontWeight = '700';
+      if (typeof sfx === 'function') sfx('heal');
+    };
+    box.style.display = 'flex';
+  }
+
+  function showFieldSupplyModal() {
+    if (!road || !g || road.giftModalOpen) return;
+    let box = document.getElementById('ch4SupplyOverlay');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'ch4SupplyOverlay';
+      box.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(14,22,25,0.80);display:flex;align-items:center;justify-content:center;padding:14px;font-family:Rubik,system-ui,sans-serif;';
+      document.body.appendChild(box);
+    }
+    road.giftModalOpen = true;
+    const vip = isAdFreeVip();
+
+    const finishSupply = (msg) => {
+      if (road.supplyDrop) road.supplyDrop.opened = true;
+      road.giftModalOpen = false;
+      box.style.display = 'none';
+      if (typeof announce === 'function') announce(msg, { seconds: 3.8, priority: 9, now: true });
+    };
+
+    box.innerHTML = `
+      <div style="width:100%;max-width:362px;background:#f5eee2;color:#182529;border:2.5px solid #d5ad5a;border-radius:16px;padding:15px;box-shadow:0 18px 44px rgba(0,0,0,0.68);">
+        <div style="text-align:center;font-size:11px;font-weight:700;color:#8f392c;letter-spacing:0.6px;text-transform:uppercase;">Поддержка на маршруте</div>
+        <h3 style="margin:3px 0 6px;text-align:center;font-size:18px;color:#172721;">Полевой Схрон Рода</h3>
+        <div style="text-align:center;font-size:12px;color:#4f5f65;margin-bottom:12px;line-height:1.35;">Впереди тяжёлый рубеж. Возьми походную перевязку или открой полный арсенал Схрона:</div>
+        <button id="ch4SupplyAd" type="button" style="width:100%;background:linear-gradient(180deg,#ffe08a,#e7a83c);border:2px solid #6e4515;border-radius:12px;padding:11px 12px;text-align:left;font-family:inherit;cursor:pointer;color:#172721;box-shadow:0 3px 0 #7b531c;margin-bottom:9px;">
+          <div style="font-weight:800;font-size:13.5px;">${vip ? '👑 VIP: Боевой Перелом Рода (Мгновенно)' : '🎬 За рекламу: Боевой Перелом Рода'}</div>
+          <div style="font-size:11.5px;color:#3d2a10;margin-top:3px;line-height:1.3;">100% Исцеление + Мгновенный Уровень Умения + Панцирь Рода (-35% урона на 14 с) + 120 золота</div>
+        </button>
+        <button id="ch4SupplyFree" type="button" style="width:100%;background:#fffbf2;border:1.5px solid #cbb793;border-radius:11px;padding:9px 12px;text-align:center;font-family:inherit;font-size:12.5px;font-weight:700;color:#2b3c42;cursor:pointer;">
+          Бесплатно: Походная перевязка (+25% HP и +45 золота)
+        </button>
+      </div>
+    `;
+
+    box.querySelector('#ch4SupplyFree').onclick = () => {
+      const amt = Math.round(g.maxhp * 0.25);
+      if (typeof heal === 'function') heal(amt, false, 'spring');
+      else g.hp = Math.min(g.maxhp, g.hp + amt);
+      g.coins = (g.coins || 0) + 45;
+      if (typeof sfx === 'function') sfx('heal');
+      finishSupply('Походная перевязка: +25% HP и +45 золота!');
+    };
+
+    const adBtn = box.querySelector('#ch4SupplyAd');
+    adBtn.onclick = async () => {
+      adBtn.disabled = true;
+      const ok = await runCh4RewardedAd('ch4_field_supply');
+      if (!ok) { adBtn.disabled = false; return; }
+      g.hp = g.maxhp;
+      g.inv = Math.max(g.inv || 0, 2.5);
+      road.armorUntil = g.t + 14.0;
+      g.coins = (g.coins || 0) + 120;
+      if (Array.isArray(g.gems)) {
+        g.gems.push({ x: g.x, y: g.y, v: Math.max(110, g.need || 140), largeXp: true });
+      }
+      if (typeof sfx === 'function') sfx('level');
+      finishSupply('Боевой Перелом Рода: 100% HP, новое Умение, Панцирь -35% и +120 золота!');
+    };
     box.style.display = 'flex';
   }
 
@@ -3592,8 +4286,8 @@
       const hx0 = nearDog ? (road.dogEvent.x + 34) : (g.x + 62);
       const hy0 = nearDog ? (road.dogEvent.y + 16) : (g.y + 20);
       road.allies.push(
-        { isWolf: true,  x: wx,  y: wy,  cd: 0.10, dist: 0, moving: false, pounceT: 0, howlT: playHowl ? 0.65 : 0, flipX: false, dustAcc: 0, target: null },
-        { isWolf: false, x: hx0, y: hy0, cd: 0.25, dist: 8, moving: false, pounceT: 0, howlT: playHowl ? 0.72 : 0, flipX: false, dustAcc: 0, target: null }
+        { isWolf: true,  x: wx,  y: wy,  cd: 0.10, dist: 0, trackAcc: 0, moving: false, coilT: 0, pounceT: 0, pounceDur: 0.32, landT: 0, isPincer: false, howlT: playHowl ? 0.65 : 0, flipX: false, dustAcc: 0, target: null, trail: [] },
+        { isWolf: false, x: hx0, y: hy0, cd: 0.25, dist: 8, trackAcc: 16, moving: false, coilT: 0, pounceT: 0, pounceDur: 0.32, landT: 0, isPincer: false, howlT: playHowl ? 0.72 : 0, flipX: false, dustAcc: 0, target: null, trail: [] }
       );
     } else {
       if (forceNearHero || Math.hypot(road.allies[0].x - g.x, road.allies[0].y - g.y) > 280) {
@@ -3621,16 +4315,24 @@
 
     if (num === 1) {
       if (boss.giant) { boss.giant.awake = false; boss.giant.defeated = true; }
+      // Убираем оставшиеся Узлы Панциря при гибели Хозяина леса
+      if (Array.isArray(g.enemies)) {
+        for (let i = g.enemies.length - 1; i >= 0; i--) {
+          if (g.enemies[i]?.road4Kind === 'boss_root_node') g.enemies.splice(i, 1);
+        }
+      }
       spawnMaterialParticles(boss.x, boss.y - 24, 'wood', 18);
       road.gates[0].state = 'open';
       road.stage = 1;
-      g.coins = (g.coins || 0) + 120;
+      g.coins = (g.coins || 0) + 140;
+      const curT = readRoadTemper(); curT.boss1 = (curT.boss1 || 0) + 1; writeRoadTemper(curT);
       showRoadGiftModal(1);
     } else if (num === 2) {
       spawnMaterialParticles(boss.x, boss.y - 24, 'stone', 18);
       road.gates[1].state = 'open';
       road.stage = 2;
-      g.coins = (g.coins || 0) + 180;
+      g.coins = (g.coins || 0) + 210;
+      const curT = readRoadTemper(); curT.boss2 = (curT.boss2 || 0) + 1; writeRoadTemper(curT);
       if (!road.revive2Granted) {
         road.revive2Granted = true;
         g.revivesLeft = Math.max(1, (g.revivesLeft || 0) + 1);
@@ -3645,25 +4347,26 @@
       road = createWorldState();
       road._run = g;
     }
+    applyTemperToRun(g);
     if (Array.isArray(g.pois) && g.pois.length) g.pois.length = 0;
     if (road.giftModalOpen) return true;
     if (road.shakeT > 0) road.shakeT = Math.max(0, road.shakeT - dt);
 
-    // 1. Часы Дороги
+    // 1. Часы Дороги (3:00 Лес · 6:00 Стеклянный дом · 9:00 Берег орков)
     if (!road.clockPaused) {
       road.clock += dt;
-      if (road.stage === 0 && road.clock >= 360) { road.clock = 360; launchActBoss(1); }
-      else if (road.stage === 1 && road.clock >= 720) { road.clock = 720; launchActBoss(2); }
-      else if (road.stage === 2 && road.clock >= 1080) { road.clock = 1080; launchActBoss(3); }
+      if (road.stage === 0 && road.clock >= 180) { road.clock = 180; launchActBoss(1); }
+      else if (road.stage === 1 && road.clock >= 360) { road.clock = 360; launchActBoss(2); }
+      else if (road.stage === 2 && road.clock >= 540) { road.clock = 540; launchActBoss(3); }
     } else if (!road.actBoss) {
       road.overtimeAcc += dt;
-      if (road.overtimeAcc >= 20) { road.overtimeAcc = 0; road.overtimeMult = Math.min(1.8, road.overtimeMult + 0.1); }
+      if (road.overtimeAcc >= 16) { road.overtimeAcc = 0; road.overtimeMult = Math.min(1.9, road.overtimeMult + 0.12); }
       if (road.stage === 1 && g.y < 4000) {
         road.clockPaused = false;
-        if (typeof announce === 'function') announce('Стеклянный двор · В центре Фонтан, на востоке Тайник Галереи!', { seconds: 3.8 });
+        if (typeof announce === 'function') announce('Стеклянный дом · В центре Хрустальный Фонтан, бей витрины осколками во врагов!', { seconds: 3.8 });
       } else if (road.stage === 2 && g.y < 2380) {
         road.clockPaused = false;
-        if (typeof announce === 'function') announce('Берег орков · Укрытий нет! Опрокидывай кипящие котлы!', { seconds: 3.8 });
+        if (typeof announce === 'function') announce('Берег орков · Опрокидывай кипящие котлы и взрывай пороховые бочки!', { seconds: 3.8 });
       }
     }
 
@@ -3767,16 +4470,37 @@
     // 5. ЖИВАЯ СЦЕНА ПОЛЯНЫ ВОЛЧИЦЫ ДО СПАСЕНИЯ И САМО СПАСЕНИЕ (доступно сразу с 0:00 при подходе + сигнал Слова в 1:05!)
     stepWolfRescueScene(dt);
 
-    // Большие волны и события земель
+    // Большие волны, Полевые Схроны Рода и события трёх земель (шкала 0..540 с)
     const c = road.clock;
-    if (!road.eventsDone.bigForest && c >= 225 && road.stage === 0 && !road.actBoss) {
+    if (!road.actBoss && (!road.supplyDrop || road.supplyDrop.opened)) {
+      if (!road.fieldOffersDone.forest && road.stage === 0 && c >= 68) {
+        road.fieldOffersDone.forest = true;
+        const sx = Math.max(260, Math.min(W_WIDTH - 260, g.x + (g.x > 1800 ? -86 : 86)));
+        const sy = Math.max(4560, Math.min(6180, g.y - 98));
+        const pos = { x: sx, y: sy };
+        settleEntity(pos, 18);
+        road.supplyDrop = { x: pos.x, y: pos.y, opened: false };
+        if (typeof sfx === 'function') sfx('wardReady');
+        if (typeof announce === 'function') announce('Полевой Схрон Рода обнаружен у тропы! Подойди за усилением к бою с Хозяином леса!', { seconds: 3.8 });
+      } else if (!road.fieldOffersDone.shore && road.stage === 2 && c >= 405) {
+        road.fieldOffersDone.shore = true;
+        const sx = Math.max(260, Math.min(W_WIDTH - 260, g.x + (g.x > 1800 ? -86 : 86)));
+        const sy = Math.max(660, Math.min(2280, g.y - 98));
+        const pos = { x: sx, y: sy };
+        settleEntity(pos, 18);
+        road.supplyDrop = { x: pos.x, y: pos.y, opened: false };
+        if (typeof sfx === 'function') sfx('wardReady');
+        if (typeof announce === 'function') announce('Полевой Схрон Рода на Берегу! Подготовься к вожаку Толстому!', { seconds: 3.8 });
+      }
+    }
+    if (!road.eventsDone.bigForest && c >= 108 && road.stage === 0 && !road.actBoss) {
       road.eventsDone.bigForest = true;
       setCameraZoom(1.26);
-      spawnMultiSideWaveBurst('forest', 28);
+      spawnMultiSideWaveBurst('forest', 30);
       if (typeof sfx === 'function') sfx('waveBig');
       if (typeof announce === 'function') announce('Враги идут! Большая волна Багрового леса с трёх сторон!', { seconds: 3.4 });
     }
-    if (!road.eventsDone.windfall && c >= 270 && road.stage === 0) {
+    if (!road.eventsDone.windfall && c >= 138 && road.stage === 0) {
       road.eventsDone.windfall = true;
       let delay = 0.3;
       for (const dw of road.deadwoods) {
@@ -3784,38 +4508,38 @@
       }
       if (typeof announce === 'function') announce('БУРЕЛОМ! Сухостои падают сами — уходи с дорожек падения!', { seconds: 3.8 });
     }
-    if (!road.eventsDone.ball && c >= 520 && road.stage === 1) {
+    if (!road.eventsDone.ball && c >= 255 && road.stage === 1) {
       road.eventsDone.ball = true;
       setCameraZoom(1.26);
-      spawnMultiSideWaveBurst('court', 26);
+      spawnMultiSideWaveBurst('court', 28);
       if (typeof sfx === 'function') sfx('waveBig');
-      if (typeof announce === 'function') announce('МРАМОРНЫЙ БАЛ! Спящие Истуканы сходят с постаментов!', { seconds: 3.8 });
+      if (typeof announce === 'function') announce('ХРУСТАЛЬНЫЙ БАЛ! Спящие Истуканы сходят с постаментов Стеклянного дома!', { seconds: 3.8 });
       road.statues.forEach((st, idx) => {
-        if (st.state === 'sleep' && Math.hypot(st.x - g.x, st.y - g.y) > 220) {
-          st.state = 'waking'; st.wakeT = 0.8 + (idx % 6) * 0.4;
+        if (st.state === 'sleep' && Math.hypot(st.x - g.x, st.y - g.y) > 210) {
+          st.state = 'waking'; st.wakeT = 0.8 + (idx % 6) * 0.36;
         }
       });
     }
-    if (!road.eventsDone.collapse && c >= 630 && road.stage === 1 && !road.actBoss) {
+    if (!road.eventsDone.collapse && c >= 312 && road.stage === 1 && !road.actBoss) {
       road.eventsDone.collapse = true;
       const rot = road.rotundas[0];
       rot.broken = true;
       rot.cols.forEach(col => { col.broken = true; spawnMaterialParticles(col.x, col.y, 'stone', 10); });
       if (typeof sfx === 'function') sfx('ukhnebBoom');
-      if (typeof announce === 'function') announce('Обвал западной ротонды! Встречай 12:00 у целых колонн!', { seconds: 3.8 });
+      if (typeof announce === 'function') announce('Обвал западной ротонды! Встречай Горгулью (6:00) у целых колонн и витрин!', { seconds: 3.8 });
     }
-    if (!road.eventsDone.landing && c >= 930 && road.stage === 2) {
+    if (!road.eventsDone.landing && c >= 455 && road.stage === 2) {
       road.eventsDone.landing = true;
-      const gl = spawnRoadFoe('elite_glutton', { x: Math.max(580, Math.min(3020, g.x)), y: 610 }, 105000);
+      const gl = spawnRoadFoe('elite_glutton', { x: Math.max(580, Math.min(3020, g.x)), y: 610 }, 54000);
       if (gl && typeof sfx === 'function') sfx('elite');
       if (typeof announce === 'function') announce('Десант с лодок! Здоровяк ломится к кипящему котлу!', { seconds: 3.8 });
     }
-    if (!road.eventsDone.greatHorde && c >= 980 && road.stage === 2 && !road.actBoss) {
+    if (!road.eventsDone.greatHorde && c >= 488 && road.stage === 2 && !road.actBoss) {
       road.eventsDone.greatHorde = true;
       setCameraZoom(1.26);
-      spawnMultiSideWaveBurst('shore', 34);
+      spawnMultiSideWaveBurst('shore', 36);
       if (typeof sfx === 'function') sfx('waveBig');
-      if (typeof announce === 'function') announce('ВЕЛИКАЯ ОРДА БЕРЕГА! Стягивай орков к котлам!', { seconds: 4.0 });
+      if (typeof announce === 'function') announce('ВЕЛИКАЯ ОРДА БЕРЕГА! Взрывай бочки и стягивай орков к котлам!', { seconds: 4.0 });
     }
 
     // 6. Интерактивные сухостои и котлы (Player Pass: отзывчивый толчок плечом 0,18 с!)
@@ -3875,21 +4599,21 @@
     if (road.gifts.shards) {
       const kNow = g.kills || 0;
       if (road._lastKills === undefined) road._lastKills = kNow;
-      if (kNow - road._lastKills >= 12) {
+      if (kNow - road._lastKills >= 10) {
         road._lastKills = kNow;
         spawnMaterialParticles(g.x, g.y - 12, 'stone', 10);
-        addSlashBurst(g.x, g.y - 14, 0, 68, 'foe_stone', 0.24);
-        addSlashBurst(g.x, g.y - 14, Math.PI, 68, 'foe_stone', 0.24);
+        addSlashBurst(g.x, g.y - 14, 0, 72, 'prism_hit', 0.24);
+        addSlashBurst(g.x, g.y - 14, Math.PI, 72, 'prism_hit', 0.24);
         for (const foe of g.enemies) {
-          if (foe.hp > 0 && Math.hypot(foe.x - g.x, foe.y - g.y) < 185) {
-            if (typeof hurt === 'function') hurt(foe, 110, 'bolt');
+          if (foe.hp > 0 && Math.hypot(foe.x - g.x, foe.y - g.y) < 190) {
+            if (typeof hurt === 'function') hurt(foe, Math.round(115 * (foe.road4VulnMult || 1.0)), 'bolt');
           }
         }
       }
     }
 
     g.road4Clock = road.clock;
-    g.progressTime = road.clock;
+    g.progressTime = Math.min(540, Math.max(0, road.clock));
     updateRoadHud();
     return true;
   }
@@ -3898,7 +4622,7 @@
     const de = road.dogEvent;
     if (de.rescued || road.stage !== 0) return;
 
-    if (!road.eventsDone.dog && (road.clock >= 65 || Math.hypot(g.x - de.x, g.y - de.y) < 340)) {
+    if (!road.eventsDone.dog && (road.clock >= 26 || Math.hypot(g.x - de.x, g.y - de.y) < 360)) {
       road.eventsDone.dog = true;
       de.active = true;
       if (typeof announce === 'function') {
@@ -3990,13 +4714,93 @@
     }
   }
 
+  function triggerBreakableExplosion(br) {
+    if (!br || !road || !g) return;
+    if (br.effect === 'resin_burst') {
+      // Янтарный кокон Багрового леса: взрывается липкой смолой во врагов (150 px), замедляя их!
+      spawnMaterialParticles(br.x, br.y - 14, 'resin', 16, { speed: 96 });
+      addSlashBurst(br.x, br.y - 14, 0, 68, 'hound_ember', 0.28);
+      addSlashBurst(br.x, br.y - 14, 1.57, 68, 'hound_ember', 0.28);
+      if (typeof sfx === 'function') sfx('ukhnebBoom');
+      for (const foe of g.enemies) {
+        if (!foe || foe.hp <= 0) continue;
+        const fd = Math.hypot(foe.x - br.x, foe.y - br.y);
+        if (fd < 152) {
+          if (typeof hurt === 'function') hurt(foe, Math.round(165 * (foe.road4VulnMult || 1.0)), 'dragon');
+          if (!foe.road4ActBoss) foe._chillUntil = g.t + 2.8;
+        }
+      }
+    } else if (br.effect === 'glass_shatter') {
+      // Хрустальная витрина Стеклянного дома: веер бритвенных осколков (175 px) + сбивает чешую Горгульи рядом!
+      spawnMaterialParticles(br.x, br.y - 16, 'word', 14, { speed: 108 });
+      spawnMaterialParticles(br.x, br.y - 16, 'stone', 10, { speed: 88 });
+      for (let k = 0; k < 3; k++) addSlashBurst(br.x, br.y - 16, k * 2.09, 76, 'prism_hit', 0.28);
+      if (typeof sfx === 'function') sfx('arenaWall');
+      for (const foe of g.enemies) {
+        if (!foe || foe.hp <= 0) continue;
+        const fd = Math.hypot(foe.x - br.x, foe.y - br.y);
+        if (fd < 178) {
+          if (foe.road4ActBoss === 2 && (!foe.stunT || foe.stunT <= 0)) {
+            foe.stunT = 2.0;
+            foe.road4VulnMult = 2.1;
+            foe.diveState = 'hover';
+            foe.diveTimer = 1.8;
+            if (typeof announce === 'function') announce('Витрина вдребезги! Осколки пробили чешую Горгульи (2 с, УРОН ×2,1)!', { seconds: 3.0 });
+          }
+          if (typeof hurt === 'function') hurt(foe, Math.round(230 * (foe.road4VulnMult || 1.0)), 'mirrorblast');
+          if (!foe.road4ActBoss) foe.stun = Math.max(foe.stun || 0, 1.0);
+        }
+      }
+    } else if (br.effect === 'keg_boom') {
+      // Пороховая смоляная бочка Берега орков: мощный огненный взрыв (185 px), отбрасывает орков и оставляет кратер!
+      spawnMaterialParticles(br.x, br.y - 14, 'resin', 18, { round: true, speed: 118, vz: 105 });
+      spawnMaterialParticles(br.x, br.y - 14, 'orc', 12, { speed: 102 });
+      addSlashBurst(br.x, br.y - 16, 0, 92, 'boss_maul', 0.30);
+      addSlashBurst(br.x, br.y - 16, Math.PI, 92, 'boss_maul', 0.30);
+      road.hazards.push({ kind: 'crater_scar', x: br.x, y: br.y, r: 96, t: 1.5 });
+      if (typeof sfx === 'function') sfx('ukhnebBoom');
+      for (const foe of g.enemies) {
+        if (!foe || foe.hp <= 0) continue;
+        const fd = Math.hypot(foe.x - br.x, foe.y - br.y);
+        if (fd < 185) {
+          if (typeof hurt === 'function') hurt(foe, Math.round(330 * (foe.road4VulnMult || 1.0)), 'ukhneb');
+          foe._burnUntil = g.t + 3.4;
+          if (!foe.road4ActBoss) {
+            foe.stun = Math.max(foe.stun || 0, 1.15);
+            const ka = Math.atan2(foe.y - br.y, foe.x - br.x);
+            slideMove(foe, Math.cos(ka) * 34, Math.sin(ka) * 34, foe.r || 12);
+          }
+        }
+      }
+    }
+    // Цепная детонация соседних пороховых бочек и янтарных коконов (Survivor.io Benchmark Pass!)
+    if ((br.effect === 'keg_boom' || br.effect === 'resin_burst') && !br._chainDepth) {
+      for (const other of road.breakables) {
+        if (!other.broken && other !== br && (other.effect === 'keg_boom' || other.effect === 'resin_burst')) {
+          if (Math.hypot(other.x - br.x, other.y - br.y) < 162) {
+            other.broken = true;
+            other._chainDepth = 1;
+            triggerBreakableExplosion(other);
+          }
+        }
+      }
+    }
+  }
+
   function stepCachesAndBreakables(dt, heroMoveLen) {
+    if (road.supplyDrop && !road.supplyDrop.opened && !road.giftModalOpen) {
+      if (Math.hypot(g.x - road.supplyDrop.x, g.y - road.supplyDrop.y) < 56) {
+        showFieldSupplyModal();
+        return;
+      }
+    }
+
     for (const ca of road.caches) {
       if (ca.state === 'opened') continue;
       const d = Math.hypot(g.x - ca.x, g.y - ca.y);
       if (ca.state === 'idle' && d < 320 && !road.actBoss) {
         ca.state = 'guarded';
-        const guardHp = ca.land === 0 ? 11500 : (ca.land === 1 ? 26000 : 54000);
+        const guardHp = ca.land === 0 ? 5800 : (ca.land === 1 ? 17500 : 36000);
         ca.guard = spawnRoadFoe(ca.guardKind, { x: ca.x + 68, y: ca.y + 42 }, guardHp, { cacheGuard: true });
         if (typeof sfx === 'function') sfx('elite');
         if (typeof announce === 'function') announce('Тайник Рода закрыт! Сначала победи ' + ca.guardTitle + '!', { seconds: 3.4 });
@@ -4008,56 +4812,73 @@
         }
       } else if (ca.state === 'unlocked' && d < 54) {
         ca.state = 'opened';
-        advanceRoadMomentum(42);
+        advanceRoadMomentum(24);
         spawnMaterialParticles(ca.x, ca.y - 12, 'word', 10);
-        g.coins = (g.coins || 0) + 95;
+        g.coins = (g.coins || 0) + 105;
         if (Array.isArray(g.gems)) {
-          g.gems.push({ x: g.x, y: g.y, v: Math.max(90, g.need || 120), largeXp: true });
+          g.gems.push({ x: g.x, y: g.y, v: Math.max(95, g.need || 125), largeXp: true });
         }
         if (typeof sfx === 'function') sfx('level');
-        if (typeof announce === 'function') announce('Тайник Рода открыт: новое умение и +95 золота!', { seconds: 3.4 });
+        if (typeof announce === 'function') announce('Тайник Рода открыт: новое умение и +105 золота!', { seconds: 3.4 });
       }
     }
 
-    const bullets = Array.isArray(g.bullets) ? g.bullets : [];
-    const clawActive = (g.claw > 0) && ((g.t * 1.4) % 1 < 0.16);
+    // ВАЖНО: движок хранит выстрелы Слова в g.shots (а также проверяем серпы Клинка, осколки Отпора, Коготь, Потапыча, Дракошу, стаю волков и шаг Миши!)
+    const shots = Array.isArray(g.shots) ? g.shots : (Array.isArray(g.bullets) ? g.bullets : []);
+    const clawActive = (g.claw > 0) && ((g.t * 1.4) % 1 < 0.18);
+    const dragonActive = (g.dragon > 0) && ((g.t * 1.1) % 1 < 0.14);
     const waveActive = ch4SkillState.waves.length > 0;
+    const shardActive = ch4SkillState.shards.length > 0;
 
     for (const br of road.breakables) {
       if (br.broken) continue;
       if (br.hitT > 0) br.hitT -= dt;
+      if (Math.abs(br.x - g.x) > 680 || Math.abs(br.y - g.y) > 540) continue;
 
       let struck = false;
-      for (let i = bullets.length - 1; i >= 0; i--) {
-        const b = bullets[i];
-        if (b && Math.hypot(b.x - br.x, b.y - br.y) < br.r + 10) {
+      for (let i = shots.length - 1; i >= 0; i--) {
+        const b = shots[i];
+        if (b && Math.hypot(b.x - br.x, b.y - br.y) < br.r + 17) {
           struck = true;
-          bullets.splice(i, 1);
+          if (!b.pierce || b.pierce <= 0) shots.splice(i, 1);
+          else b.pierce -= 1;
           break;
         }
       }
-      if (!struck && clawActive && Math.hypot(g.x - br.x, g.y - br.y) < 92) struck = true;
-      if (!struck && waveActive && ch4SkillState.waves.some(w => Math.hypot(w.x - br.x, w.y - br.y) < w.halfW)) struck = true;
-      if (!struck && heroMoveLen > 1.8 && Math.hypot(g.x - br.x, g.y - br.y) < br.r + 14) struck = true;
+      if (!struck && clawActive && Math.hypot(g.x - br.x, g.y - br.y) < 104) struck = true;
+      if (!struck && dragonActive && Math.hypot(g.x - br.x, g.y - br.y) < 126) struck = true;
+      if (!struck && waveActive && ch4SkillState.waves.some(w => Math.hypot(w.x - br.x, w.y - br.y) < w.halfW + 12)) struck = true;
+      if (!struck && shardActive && ch4SkillState.shards.some(sh => Math.hypot((sh.x || sh.tx) - br.x, (sh.y || sh.ty) - br.y) < br.r + 18)) struck = true;
+      if (!struck && road.allies.some(al => (al.pounceT > 0 || al.moving) && Math.hypot(al.x - br.x, al.y - br.y) < br.r + 22)) struck = true;
+      if (!struck && heroMoveLen > 0.22 && Math.hypot(g.x - br.x, g.y - br.y) < br.r + 20) struck = true;
 
       if (struck && br.hitT <= 0) {
         br.hp -= 1;
-        br.hitT = 0.16;
-        spawnMaterialParticles(br.x, br.y - 14, br.mat, br.hp <= 0 ? 12 : 4);
+        br.hitT = 0.14;
+        spawnMaterialParticles(br.x, br.y - 14, br.mat, br.hp <= 0 ? 13 : 5);
         if (br.hp <= 0) {
           br.broken = true;
-          advanceRoadMomentum(2.2);
-          if (typeof sfx === 'function') sfx('hit');
+          advanceRoadMomentum(1.4);
+          if (br.effect) triggerBreakableExplosion(br);
+          else if (typeof sfx === 'function') sfx('hit');
+
           const roll = Math.random();
-          if (roll < 0.16) {
-            const amt = Math.round(g.maxhp * 0.12);
+          if (br.richLoot) {
+            g.coins = (g.coins || 0) + 38;
+            const amt = Math.round(g.maxhp * 0.10);
             if (typeof heal === 'function') heal(amt, false, 'breakable');
             else g.hp = Math.min(g.maxhp, g.hp + amt);
-          } else if (roll < 0.44) {
-            g.coins = (g.coins || 0) + 25;
-            if (Array.isArray(g.gems)) g.gems.push({ x: br.x, y: br.y, v: 12, largeXp: true });
+            if (Array.isArray(g.gems)) g.gems.push({ x: br.x, y: br.y, v: 18, largeXp: true });
+          } else if (roll < 0.18) {
+            const amt = Math.round(g.maxhp * 0.11);
+            if (typeof heal === 'function') heal(amt, false, 'breakable');
+            else g.hp = Math.min(g.maxhp, g.hp + amt);
+            if (Array.isArray(g.gems)) g.gems.push({ x: br.x, y: br.y, v: 8 });
+          } else if (roll < 0.48) {
+            g.coins = (g.coins || 0) + 22;
+            if (Array.isArray(g.gems)) g.gems.push({ x: br.x, y: br.y, v: 14, largeXp: true });
           } else if (Array.isArray(g.gems)) {
-            g.gems.push({ x: br.x, y: br.y, v: 5 });
+            g.gems.push({ x: br.x, y: br.y, v: 7 });
           }
         }
       }
@@ -4128,31 +4949,38 @@
 
   function stepSpawning(dt) {
     const c = road.clock;
-    const capBase = road.actBoss ? 26
-      : (c < 45 ? 44 : c < 225 ? 72 : c < 360 ? 112 : c < 520 ? 84 : c < 720 ? 122 : c < 980 ? 114 : 165);
+    const capBase = road.actBoss ? 28
+      : (c < 25 ? 48 : c < 108 ? 78 : c < 180 ? 118 : c < 255 ? 88 : c < 360 ? 128 : c < 488 ? 118 : 168);
     const cap = Math.min(195, Math.round(capBase * road.overtimeMult));
 
-    // Мгновенный авангард на 0:01 — бой и драйв начинаются с первой же секунды без пустой ходьбы!
-    if (!road.eventsDone.vanguard && c >= 0.4 && road.stage === 0 && g.enemies.length < 6) {
+    // Мгновенный плотный авангард на 0:01 — бой начинается с первой же секунды!
+    if (!road.eventsDone.vanguard && c >= 0.4 && road.stage === 0 && g.enemies.length < 8) {
       road.eventsDone.vanguard = true;
-      spawnMultiSideWaveBurst('forest', 11, true);
+      spawnMultiSideWaveBurst('forest', 13, true);
+      trackCh4('run_vanguard');
+    }
+    if (!road.eventsDone.introHint && c >= 3.2 && road.stage === 0 && !road.actBoss) {
+      road.eventsDone.introHint = true;
+      if (typeof announce === 'function') {
+        announce('Иди на север по Дороге: взрывай янтарные коконы во врагов и спаси волчью стаю!', { seconds: 3.8 });
+      }
     }
 
-    if (c >= 150 && !road.elitesDone.stump && road.stage === 0) {
+    if (c >= 56 && !road.elitesDone.stump && road.stage === 0) {
       road.elitesDone.stump = true;
-      spawnRoadFoe('elite_stump', { x: Math.max(220, Math.min(3380, g.x + 210)), y: Math.max(4500, g.y - 250) });
+      spawnRoadFoe('elite_stump', { x: Math.max(220, Math.min(3380, g.x + 205)), y: Math.max(4500, g.y - 240) });
       if (typeof sfx === 'function') sfx('elite');
       if (typeof announce === 'function') announce('Элита: Старый Пень · Стволы режут его корни!', { seconds: 3.2, now: true });
     }
-    if (c >= 460 && !road.elitesDone.guest && road.stage === 1) {
+    if (c >= 232 && !road.elitesDone.guest && road.stage === 1) {
       road.elitesDone.guest = true;
-      spawnRoadFoe('elite_guest', { x: Math.max(220, Math.min(3380, g.x - 210)), y: Math.max(2600, g.y - 250) });
+      spawnRoadFoe('elite_guest', { x: Math.max(220, Math.min(3380, g.x - 205)), y: Math.max(2600, g.y - 240) });
       if (typeof sfx === 'function') sfx('elite');
       if (typeof announce === 'function') announce('Элита: Каменный Гость · Уходи с дорожки его трости!', { seconds: 3.2, now: true });
     }
-    if (c >= 810 && !road.elitesDone.glutton && road.stage === 2) {
+    if (c >= 412 && !road.elitesDone.glutton && road.stage === 2) {
       road.elitesDone.glutton = true;
-      spawnRoadFoe('elite_glutton', { x: Math.max(240, Math.min(3360, g.x + 200)), y: Math.max(700, g.y - 260) });
+      spawnRoadFoe('elite_glutton', { x: Math.max(240, Math.min(3360, g.x + 200)), y: Math.max(700, g.y - 250) });
       if (typeof sfx === 'function') sfx('elite');
       if (typeof announce === 'function') announce('Элита: Орк-здоровяк ищет кипящий котёл!', { seconds: 3.2, now: true });
     }
@@ -4160,14 +4988,14 @@
     if (g.enemies.length >= cap) return;
     road.spawnAcc -= dt;
     if (road.spawnAcc > 0) return;
-    road.spawnAcc = road.actBoss ? 0.44 : (c >= 980 ? 0.10 : 0.14);
+    road.spawnAcc = road.actBoss ? 0.42 : (c >= 488 ? 0.095 : 0.125);
 
     const land = g.y > 4200 ? 'forest' : (g.y > 2450 ? 'court' : 'shore');
-    const batch = g.enemies.length < 24 ? 5 : (c >= 980 ? 4 : 3);
+    const batch = g.enemies.length < 26 ? 5 : (c >= 488 ? 4 : 3);
 
     for (let i = 0; i < batch && g.enemies.length < cap; i++) {
       const ang = ((i * 2.09) + Math.random() * 1.1 + c * 0.17) % (Math.PI * 2);
-      const radX = road.pen ? ((road.pen.rx || road.pen.size * 0.5) * 0.82) : (235 + Math.random() * 95);
+      const radX = road.pen ? ((road.pen.rx || road.pen.size * 0.5) * 0.82) : (230 + Math.random() * 92);
       const radY = road.pen ? ((road.pen.ry || road.pen.size * 0.46) * 0.82) : radX;
       const cx = road.pen ? road.pen.x : g.x;
       const cy = road.pen ? road.pen.y : g.y;
@@ -4176,21 +5004,21 @@
       if (!walkClear(px, py, 14)) continue;
 
       if (land === 'forest') {
-        const spitter = (!road.actBoss && c >= 10 && Math.random() < 0.27);
-        const scale = 1 + Math.min(1.0, c / 360) * 0.85;
-        spawnRoadFoe(spitter ? 'spitter' : 'snag', { x: px, y: py }, Math.round((spitter ? 195 : 118) * scale));
+        const spitter = (!road.actBoss && c >= 7 && Math.random() < 0.30);
+        const scale = 1 + Math.min(1.0, c / 180) * 1.05;
+        spawnRoadFoe(spitter ? 'spitter' : 'snag', { x: px, y: py }, Math.round((spitter ? 265 : 155) * scale));
       } else if (land === 'court') {
-        if (!road.actBoss && c >= 380 && Math.random() < 0.14) {
+        if (!road.actBoss && c >= 190 && Math.random() < 0.15) {
           spawnFlockHazard(px, py);
         } else {
-          const isChick = (!road.actBoss && Math.random() < 0.26);
-          const scale = 1 + Math.min(1.0, Math.max(0, c - 360) / 360) * 0.8;
-          spawnRoadFoe(isChick ? 'chick' : 'idol', { x: px, y: py }, Math.round((isChick ? 245 : 335) * scale));
+          const isChick = (!road.actBoss && Math.random() < 0.28);
+          const scale = 1 + Math.min(1.0, Math.max(0, c - 180) / 180) * 0.95;
+          spawnRoadFoe(isChick ? 'chick' : 'idol', { x: px, y: py }, Math.round((isChick ? 335 : 455) * scale));
         }
       } else {
-        const thrower = (!road.actBoss && Math.random() < 0.28);
-        const scale = 1 + Math.min(1.0, Math.max(0, c - 720) / 360) * 0.85;
-        spawnRoadFoe(thrower ? 'thrower' : 'orc', { x: px, y: py }, Math.round((thrower ? 600 : 780) * scale));
+        const thrower = (!road.actBoss && Math.random() < 0.30);
+        const scale = 1 + Math.min(1.0, Math.max(0, c - 360) / 180) * 0.95;
+        spawnRoadFoe(thrower ? 'thrower' : 'orc', { x: px, y: py }, Math.round((thrower ? 710 : 895) * scale));
       }
     }
   }
@@ -4206,141 +5034,338 @@
     });
   }
 
-  // СОВЕРШЕННО НОВЫЙ ФЛАНГОВЫЙ ИИ ВОЛЧЬЕЙ СТАИ: ПРОТИВОПОЛОЖНЫЕ ПОЛУСФЕРЫ, РАЗНЫЕ ЦЕЛИ, СЕПАРАЦИЯ >=74 PX, ПРЫЖКИ И FX!
+  // 5-РЕЖИМНЫЙ ИИ ВОЛЧЬЕЙ СТАИ: УКЛОНЕНИЕ ОТ ТЕЛЕГРАФОВ БОССОВ, «ВЬЮЖНЫЙ ЗАСЛОН», СИНХРОННЫЕ «КЛЕЩИ СТАИ», ФЛАНГОВАЯ ОХОТА, СЛЕДЫ ЛАП И ЛЕНТЫ АУРЫ!
   function stepAllies(dt) {
+    for (let i = road.wolfTracks.length - 1; i >= 0; i--) {
+      road.wolfTracks[i].t -= dt;
+      if (road.wolfTracks[i].t <= 0) road.wolfTracks.splice(i, 1);
+    }
     if (!road.allies.length) return;
-    const upgraded = !!road.gifts.wolves;
-    const rate = upgraded ? 1.38 : 1.0;
-    const baseDmg = Math.round((upgraded ? 86 : 60) * (g.damage || 1));
 
-    // Периодический «Зов стаи» раз в 9,5 с (оба волка вскидывают головы с дугами воя и ускоряются!)
+    const upgraded = !!road.gifts.wolves;
+    const bossExposed = !!(road.actBoss && (
+      (road.actBoss.road4ActBoss === 2 && road.actBoss.stunT > 0) ||
+      (road.actBoss.road4ActBoss === 3 && (road.actBoss.restT > 0 || road.actBoss.hungryT > 0)) ||
+      (road.actBoss.road4ActBoss === 1 && road.actBoss.phase2Awoken && !g.enemies.some(n => n?.hp > 0 && n.road4Kind === 'boss_root_node'))
+    ));
+    const rate = (upgraded ? 1.42 : 1.0) * (bossExposed ? 1.45 : 1.0);
+    // ВАЖНО: базовый урон на шкале skillMainValue (hurt() сам умножает на мощь Рода и Силу!)
+    const baseDmg = Math.round((upgraded ? 58 : 40) * (1 + ((road.temperRank || 0) >= 3 ? 0.20 : 0)));
+
+    // Режим 2 — Экстренный телохранитель «Вьюжный Заслон Волчицы» при HP Миши < 50%!
+    road.packGuardCd = Math.max(0, (road.packGuardCd || 0) - dt);
+    if (road.packGuardCd <= 0 && g.hp > 0 && g.hp < g.maxhp * 0.50) {
+      const closeDanger = g.enemies.some(e => e && e.hp > 0 && Math.hypot(e.x - g.x, e.y - g.y) < 138)
+        || road.hazards.some(hz => (hz.kind === 'scorpion_bolt' || hz.kind === 'feather_shot') && Math.hypot(hz.x - g.x, hz.y - g.y) < 145);
+      if (closeDanger) {
+        road.packGuardCd = upgraded ? 8.0 : 10.5;
+        const w0 = road.allies[0];
+        w0.x = g.x - 42; w0.y = g.y + 12;
+        w0.howlT = 0.56;
+        road.armorUntil = Math.max(road.armorUntil || 0, g.t + 3.0);
+        addSlashBurst(g.x, g.y - 20, -Math.PI * 0.5, 68, 'howl_wave', 0.44);
+        addSlashBurst(g.x, g.y - 16, 0, 62, 'wolf_frost', 0.30);
+        addSlashBurst(g.x, g.y - 16, Math.PI, 62, 'wolf_frost', 0.30);
+        spawnMaterialParticles(g.x, g.y - 16, 'word', 10, { speed: 78, life: 0.30 });
+        for (let hi = road.hazards.length - 1; hi >= 0; hi--) {
+          const hz = road.hazards[hi];
+          if ((hz.kind === 'scorpion_bolt' || hz.kind === 'feather_shot') && Math.hypot(hz.x - g.x, hz.y - g.y) < 155) {
+            spawnMaterialParticles(hz.x, hz.y - 6, 'word', 4);
+            road.hazards.splice(hi, 1);
+          }
+        }
+        for (const foe of g.enemies) {
+          if (!foe || foe.hp <= 0 || foe.road4ActBoss) continue;
+          const fd = Math.hypot(foe.x - g.x, foe.y - g.y);
+          if (fd < 150) {
+            const ka = Math.atan2(foe.y - g.y, foe.x - g.x);
+            slideMove(foe, Math.cos(ka) * 52, Math.sin(ka) * 52, foe.r || 11);
+            foe._chillUntil = g.t + 2.8;
+            foe.stun = Math.max(foe.stun || 0, 0.55);
+          }
+        }
+      }
+    }
+
+    // Периодический «Зов стаи»
     road.packHowlCd -= dt;
     if (road.packHowlCd <= 0 && g.enemies.length > 0) {
       road.packHowlCd = upgraded ? 8.2 : 10.5;
       for (const al of road.allies) {
-        al.howlT = 0.52;
-        addSlashBurst(al.x, al.y - 34, al.flipX ? Math.PI : 0, 36, 'howl_wave', 0.36);
+        al.howlT = 0.48;
+        addSlashBurst(al.x, al.y - 32, al.flipX ? Math.PI : 0, 34, 'howl_wave', 0.34);
       }
     }
 
-    const wolf = road.allies[0];
+    // Режим 3 — Синхронный перекрёстный удар «Клещи Стаи» (X-Pincer раз в 5,6 с / 4,2 с!)
+    road.packPincerCd = (road.packPincerCd === undefined ? 3.5 : road.packPincerCd) - dt;
+    if (road.packPincerCd <= 0 && road.allies.length >= 2 && !(road.actBoss?.road4ActBoss === 1 && road.actBoss.breathWindup > 0.3)) {
+      let prio = null, prioScore = -1e9;
+      for (const foe of g.enemies) {
+        if (!foe || foe.hp <= 0) continue;
+        const dh = Math.hypot(foe.x - g.x, foe.y - g.y);
+        if (dh > 285) continue;
+        let sc = (foe.road4Kind === 'boss_root_node' ? 520 : foe.road4ActBoss ? 420 : foe.elite ? 340 : 120) - dh * 0.4;
+        if (foe._wordMarkUntil && g.t < foe._wordMarkUntil) sc += 140;
+        if (foe.road4Kind === 'spitter' || foe.road4Kind === 'thrower') sc += 75;
+        if (sc > prioScore) { prioScore = sc; prio = foe; }
+      }
+      if (prio && road.allies.every(a => Math.hypot(a.x - prio.x, a.y - prio.y) < 235)) {
+        road.packPincerCd = upgraded ? 4.2 : 5.6;
+        road.allies.forEach((al, idx) => {
+          const sign = idx === 0 ? -1 : 1;
+          al.pincerFlankX = prio.x + sign * 68;
+          al.pincerFlankY = prio.y + (idx === 0 ? -22 : 22);
+          al.flipX = sign > 0;
+          al.coilT = 0.18;
+          al.pincerTarget = prio;
+        });
+      } else {
+        road.packPincerCd = 0.9;
+      }
+    }
+
+    // Режим 1 — Проверка опасных телеграфов босса (Выдох Хозяина леса / Пике Горгульи)
+    let forestSafeSpot = null;
+    if (road.actBoss && road.actBoss.road4ActBoss === 1 && road.actBoss.breathWindup > 0.12 && road.actBoss.giant?.retinue?.length) {
+      const b = road.actBoss;
+      let bestTr = null, btd = 1e9;
+      for (const tr of b.giant.retinue) {
+        if (tr.broken) continue;
+        const d = Math.hypot(tr.x - g.x, tr.y - g.y);
+        if (d < btd) { btd = d; bestTr = tr; }
+      }
+      if (bestTr) {
+        const vx = bestTr.x - b.x, vy = bestTr.y - b.y;
+        const vl = Math.hypot(vx, vy) || 1;
+        forestSafeSpot = { x: bestTr.x + (vx / vl) * 58, y: bestTr.y + (vy / vl) * 58, nx: -vy / vl, ny: vx / vl };
+      }
+    }
+
     let wolfTarget = null;
 
     road.allies.forEach((al, idx) => {
-      if (al.pounceT > 0) al.pounceT -= dt;
+      if (!Array.isArray(al.trail)) al.trail = [];
+      if (al.landT > 0) al.landT = Math.max(0, al.landT - dt);
       if (al.howlT > 0) al.howlT -= dt;
 
-      // Разные предпочтения целей: Волчица (idx=0) охотится на левый фланг и стрелков, Чёрный пёс (idx=1) — на правый фланг и тяжёлых врагов!
+      // Плавный сближающий заход на фланг во время coilT -> молниеносный X-рывок «Клещи Стаи» сквозь цель без телепортации!
+      if (al.coilT > 0) {
+        al.coilT -= dt;
+        if (al.pincerFlankX !== undefined) {
+          const fdx = al.pincerFlankX - al.x, fdy = al.pincerFlankY - al.y;
+          const fd = Math.hypot(fdx, fdy) || 1;
+          if (fd > 4) {
+            const fStep = Math.min(fd, 560 * dt);
+            al.x += (fdx / fd) * fStep;
+            al.y += (fdy / fd) * fStep;
+          }
+        }
+        if (al.coilT <= 0 && al.pincerTarget && al.pincerTarget.hp > 0) {
+          const pt = al.pincerTarget;
+          al.pincerTarget = null;
+          const pAng = Math.atan2(pt.y - al.y, pt.x - al.x);
+          al.flipX = Math.cos(pAng) < 0;
+          al.x = pt.x + Math.cos(pAng) * 36;
+          al.y = pt.y + Math.sin(pAng) * 28;
+          al.pounceDur = 0.34;
+          al.pounceT = 0.34;
+          al.isPincer = true;
+          al.cd = 0.48;
+          addSlashBurst(pt.x, pt.y - 16, pAng, 56, al.isWolf ? 'wolf_frost' : 'hound_ember', 0.30);
+          addSlashBurst(pt.x, pt.y - 16, pAng + Math.PI * 0.5, 42, al.isWolf ? 'prism_hit' : 'word_steel', 0.24);
+          spawnMaterialParticles(pt.x, pt.y - 16, al.isWolf ? 'word' : 'resin', 7, { speed: 78, life: 0.28 });
+          if (al.isWolf && !pt.road4ActBoss) pt._chillUntil = g.t + 2.6;
+          if (!al.isWolf) pt._burnUntil = g.t + 3.4;
+          if (typeof hurt === 'function') {
+            hurt(pt, Math.round(baseDmg * 1.95 * (pt.road4VulnMult || 1.0)), 'claw');
+          }
+        }
+        return;
+      }
+
+      if (al.pounceT > 0) {
+        al.pounceT -= dt;
+        if (al.pounceT <= 0) {
+          al.isPincer = false;
+          al.landT = 0.11;
+        }
+      }
+
       const flankSign = idx === 0 ? -1 : 1;
-      let best = null, bestScore = -1e9;
-      for (const foe of g.enemies) {
-        if (!foe || foe.hp <= 0) continue;
-        const dHero = Math.hypot(foe.x - g.x, foe.y - g.y);
-        if (dHero > 295) continue;
-        const dSelf = Math.hypot(foe.x - al.x, foe.y - al.y);
-        let score = 300 - dSelf * 0.7 - dHero * 0.35;
-        // Разводим по полусферам и разным целям + приоритет целям под «Охотничьей Меткой Слова» (ТРИЗ #5)!
-        score += ((foe.x - g.x) * flankSign > 0) ? 55 : -25;
-        if (foe._wordMarkUntil && g.t < foe._wordMarkUntil) score += 85;
-        if (idx === 0 && (foe.road4Kind === 'spitter' || foe.road4Kind === 'thrower' || foe.road4Kind === 'chick')) score += 95;
-        if (idx === 1 && (foe.elite || foe.road4ActBoss)) score += 95;
-        if (idx === 1 && !foe.road4ActBoss && foe._chillUntil && g.t < foe._chillUntil) score += 50;
-        if (idx === 1 && wolfTarget && foe === wolfTarget && !foe.road4ActBoss) score -= 185;
-        if (score > bestScore) { bestScore = score; best = foe; }
-      }
-      if (idx === 0) wolfTarget = best;
-      al.target = best;
 
-      // Поводок стаи: если волк отстал дальше 380 px (или после рывка/телепорта) — мгновенно возвращается на свой фланг; при >240 px бежит к Мише!
-      const guardX = g.x + flankSign * 64;
-      const guardY = g.y + (idx === 0 ? 14 : 22);
-      const distToHero = Math.hypot(al.x - g.x, al.y - g.y);
-      if (distToHero > 385) {
-        al.x = guardX;
-        al.y = guardY;
-        addSlashBurst(al.x, al.y - 16, 0, 22, al.isWolf ? 'wolf_frost' : 'hound_ember', 0.18);
-      }
-      const leashBack = distToHero > 240;
-      const gx = (!leashBack && best) ? (best.x + flankSign * (best.road4ActBoss ? 50 : 26)) : guardX;
-      const gy = (!leashBack && best) ? (best.y + (idx === 0 ? -8 : 10)) : guardY;
-
-      const dx = gx - al.x, dy = gy - al.y;
-      const d = Math.hypot(dx, dy) || 1;
-      if (Math.abs(dx) > 3.5) al.flipX = dx < 0;
-
-      if (d > 14 && al.howlT <= 0) {
-        const spd = leashBack ? 420 : (al.pounceT > 0 ? 375 : (upgraded ? 315 : 286));
-        const step = Math.min(d - 10, spd * dt);
-        al.x += (dx / d) * step;
-        al.y += (dy / d) * step;
-        al.dist = (al.dist || 0) + step;
-        al.dustAcc = (al.dustAcc || 0) + step;
-        al.moving = true;
-        if (al.dustAcc > 46) {
-          al.dustAcc = 0;
-          ch4SkillState.windStreaks.push({
-            x: al.x, y: al.y + 2,
-            ux: dx / d, uy: dy / d, len: 15,
-            col: al.isWolf ? '#cae0ef' : '#e9c983', t: 0.18, maxT: 0.18
-          });
+      // Если идёт Багровый Выдох Хозяина леса — стая умно прячется в светлую тень за стволом вместе с Мишей!
+      if (forestSafeSpot) {
+        const tx = forestSafeSpot.x + forestSafeSpot.nx * (flankSign * 26);
+        const ty = forestSafeSpot.y + forestSafeSpot.ny * (flankSign * 26);
+        const dx = tx - al.x, dy = ty - al.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > 10) {
+          const step = Math.min(d, 410 * dt);
+          al.x += (dx / d) * step;
+          al.y += (dy / d) * step;
+          al.flipX = dx < 0;
+          al.moving = true;
+          al.dist = (al.dist || 0) + step;
+        } else {
+          al.moving = false;
         }
       } else {
-        al.moving = false;
-      }
+        // Выбор цели по роли: Волчица — левый фланг, стрелки и летуны; Чёрный пёс — правый фланг, Узлы Панциря, элиты и боссы!
+        let best = null, bestScore = -1e9;
+        for (const foe of g.enemies) {
+          if (!foe || foe.hp <= 0) continue;
+          const dHero = Math.hypot(foe.x - g.x, foe.y - g.y);
+          if (dHero > 310 && foe.road4Kind !== 'boss_root_node') continue;
+          const dSelf = Math.hypot(foe.x - al.x, foe.y - al.y);
+          let score = 310 - dSelf * 0.68 - dHero * 0.32;
+          score += ((foe.x - g.x) * flankSign > 0) ? 55 : -22;
+          if (foe.road4Kind === 'boss_root_node') score += 230;
+          if (foe._wordMarkUntil && g.t < foe._wordMarkUntil) score += 95;
+          if (idx === 0 && (foe.road4Kind === 'spitter' || foe.road4Kind === 'thrower' || foe.road4Kind === 'chick')) score += 110;
+          if (idx === 1 && (foe.elite || foe.road4ActBoss)) score += 105;
+          if (idx === 1 && !foe.road4ActBoss && foe._chillUntil && g.t < foe._chillUntil) score += 65;
+          if (idx === 1 && wolfTarget && foe === wolfTarget && !foe.road4ActBoss && foe.road4Kind !== 'boss_root_node') score -= 190;
+          if (score > bestScore) { bestScore = score; best = foe; }
+        }
+        if (idx === 0) wolfTarget = best;
+        al.target = best;
 
-      al.cd -= dt * rate;
-      if (best && !leashBack && al.cd <= 0) {
-        const distFoe = Math.hypot(best.x - al.x, best.y - al.y);
-        if (distFoe < 94) {
-          al.cd = 0.54;
-          al.pounceT = 0.32;
-          const pAng = Math.atan2(best.y - al.y, best.x - al.x);
-          al.flipX = Math.cos(pAng) < 0;
-          if (distFoe > 34) {
-            al.x += Math.cos(pAng) * Math.min(34, distFoe - 24);
-            al.y += Math.sin(pAng) * Math.min(34, distFoe - 24);
+        const guardX = g.x + flankSign * 64;
+        const guardY = g.y + (idx === 0 ? 14 : 22);
+        const distToHero = Math.hypot(al.x - g.x, al.y - g.y);
+        if (distToHero > 395) {
+          al.x = guardX;
+          al.y = guardY;
+          al.trail.length = 0;
+          addSlashBurst(al.x, al.y - 16, 0, 22, al.isWolf ? 'wolf_frost' : 'hound_ember', 0.18);
+        }
+        const leashBack = distToHero > 255;
+        let gx = (!leashBack && best) ? (best.x + flankSign * (best.road4ActBoss ? 52 : 26)) : guardX;
+        let gy = (!leashBack && best) ? (best.y + (idx === 0 ? -10 : 12)) : guardY;
+
+        // Уклонение от красной полосы Пике Горгульи и падающих глыб!
+        if (road.actBoss && road.actBoss.road4ActBoss === 2 && road.actBoss.diveState === 'aim') {
+          const b = road.actBoss;
+          const perp = (al.x - b.x) * (-b.uy) + (al.y - b.y) * b.ux;
+          if (Math.abs(perp) < 68) {
+            const side = perp >= 0 ? 1 : -1;
+            gx = al.x + (-b.uy) * side * 95;
+            gy = al.y + b.ux * side * 95;
+          }
+        }
+
+        const dx = gx - al.x, dy = gy - al.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (Math.abs(dx) > 3.5) al.flipX = dx < 0;
+
+        if (d > 14 && al.howlT <= 0) {
+          const spd = leashBack ? 430 : (al.pounceT > 0 ? 385 : (upgraded ? 325 : 294));
+          const step = Math.min(d - 10, spd * dt);
+          al.x += (dx / d) * step;
+          al.y += (dy / d) * step;
+          al.dist = (al.dist || 0) + step;
+          al.dustAcc = (al.dustAcc || 0) + step;
+          al.trackAcc = (al.trackAcc || 0) + step;
+          al.moving = true;
+
+          // Светящиеся следы волчьих лап на земле каждые 34 px шага!
+          if (al.trackAcc >= 34) {
+            al.trackAcc = 0;
+            al.trackSide = (al.trackSide || 1) * -1;
+            if (road.wolfTracks.length >= 36) road.wolfTracks.shift();
+            const moveAng = Math.atan2(dy, dx);
+            road.wolfTracks.push({
+              x: al.x + (-dy / d) * al.trackSide * 5,
+              y: al.y + (dx / d) * al.trackSide * 5,
+              ang: moveAng,
+              isWolf: al.isWolf,
+              t: 1.45,
+              maxT: 1.45
+            });
           }
 
-          let biteMult = 1.0;
-          // ТРИЗ #5 Синергия 1 — «Разрыв Стаи»: прыжок волка по врагу под «Охотничьей Меткой Слова» наносит ×1.65 урона и перекрёстный удар!
-          if (best._wordMarkUntil && g.t < best._wordMarkUntil) {
-            best._wordMarkUntil = 0;
-            biteMult *= 1.65;
-            addSlashBurst(best.x, best.y - 14, pAng + 0.55, 44, 'wolf_frost', 0.26);
-            addSlashBurst(best.x, best.y - 14, pAng - 0.55, 44, 'hound_ember', 0.26);
-            spawnMaterialParticles(best.x, best.y - 14, 'word', 5, { speed: 62, life: 0.26 });
+          if (al.dustAcc > 42) {
+            al.dustAcc = 0;
+            ch4SkillState.windStreaks.push({
+              x: al.x, y: al.y + 2,
+              ux: dx / d, uy: dy / d, len: 16,
+              col: al.isWolf ? '#9ee7f0' : '#ff9448', t: 0.20, maxT: 0.20
+            });
           }
+        } else {
+          al.moving = false;
+        }
 
-          if (al.isWolf) {
-            addSlashBurst(best.x, best.y - 14, pAng, 34, 'wolf_frost', 0.24);
-            spawnMaterialParticles(best.x, best.y - 14, 'word', 4, { speed: 46, life: 0.24 });
-            if (!best.road4ActBoss) best._chillUntil = g.t + 2.2;
-          } else {
-            addSlashBurst(best.x, best.y - 14, pAng, 36, 'hound_ember', 0.24);
-            spawnMaterialParticles(best.x, best.y - 14, 'resin', 4, { speed: 48, life: 0.24 });
-            best.road4VulnMult = Math.max(best.road4VulnMult || 1.0, 1.15);
-            // ТРИЗ #5 Синергия 3 — «Мороз и Пламя»: укус Чёрного пса по охлаждённой Волчицей цели даёт термический раскол (+65% урона)!
-            if (best._chillUntil && g.t < best._chillUntil) {
-              biteMult *= 1.65;
-              if (!best.road4ActBoss) best.stun = Math.max(best.stun || 0, 0.42);
-              spawnMaterialParticles(best.x, best.y - 16, 'word', 5, { speed: 68, life: 0.28 });
-              spawnMaterialParticles(best.x, best.y - 16, 'resin', 5, { round: true, speed: 64, vz: 84, life: 0.28 });
+        al.cd -= dt * rate;
+        if (best && !leashBack && al.cd <= 0) {
+          const distFoe = Math.hypot(best.x - al.x, best.y - al.y);
+          if (distFoe < 98) {
+            al.cd = 0.52;
+            al.pounceDur = 0.30;
+            al.pounceT = 0.30;
+            const pAng = Math.atan2(best.y - al.y, best.x - al.x);
+            al.flipX = Math.cos(pAng) < 0;
+            if (distFoe > 32) {
+              al.x += Math.cos(pAng) * Math.min(36, distFoe - 22);
+              al.y += Math.sin(pAng) * Math.min(36, distFoe - 22);
             }
-            // ТРИЗ #22: огненный прыжок Чёрного пса воспламеняет близкие вражеские лужи смолы в «Багровый пал»!
-            for (const hz of road.hazards) {
-              if (hz.kind === 'puddle' && !hz.ignited && Math.hypot(hz.x - best.x, hz.y - best.y) < hz.r + 42) {
-                hz.ignited = true;
-                hz.t = Math.max(hz.t, 3.2);
-                hz.tick = 0.08;
+
+            let biteMult = 1.0;
+            if (best._wordMarkUntil && g.t < best._wordMarkUntil) {
+              best._wordMarkUntil = 0;
+              biteMult *= 1.65;
+              addSlashBurst(best.x, best.y - 14, pAng + 0.55, 44, 'wolf_frost', 0.26);
+              addSlashBurst(best.x, best.y - 14, pAng - 0.55, 44, 'hound_ember', 0.26);
+              spawnMaterialParticles(best.x, best.y - 14, 'word', 5, { speed: 62, life: 0.26 });
+            }
+
+            if (al.isWolf) {
+              addSlashBurst(best.x, best.y - 14, pAng, 36, 'wolf_frost', 0.24);
+              spawnMaterialParticles(best.x, best.y - 14, 'word', 4, { speed: 46, life: 0.24 });
+              if (!best.road4ActBoss) {
+                best._chillUntil = g.t + 2.4;
+                if (best.road4Kind === 'spitter' || best.road4Kind === 'thrower') {
+                  best.stun = Math.max(best.stun || 0, 0.35);
+                }
+              }
+            } else {
+              addSlashBurst(best.x, best.y - 14, pAng + 0.18, 38, 'hound_ember', 0.24);
+              addSlashBurst(best.x, best.y - 14, pAng - 0.22, 30, 'hound_ember', 0.20);
+              spawnMaterialParticles(best.x, best.y - 14, 'resin', 4, { speed: 50, life: 0.24 });
+              best._burnUntil = g.t + 3.0;
+              if (!best.road4ActBoss) best.road4VulnMult = Math.max(best.road4VulnMult || 1.0, 1.15);
+              if (best._chillUntil && g.t < best._chillUntil) {
+                biteMult *= 1.65;
+                if (!best.road4ActBoss) best.stun = Math.max(best.stun || 0, 0.45);
+                spawnMaterialParticles(best.x, best.y - 16, 'word', 5, { speed: 68, life: 0.28 });
+                spawnMaterialParticles(best.x, best.y - 16, 'resin', 5, { round: true, speed: 64, vz: 84, life: 0.28 });
+              }
+              for (const hz of road.hazards) {
+                if (hz.kind === 'puddle' && !hz.ignited && Math.hypot(hz.x - best.x, hz.y - best.y) < hz.r + 44) {
+                  hz.ignited = true;
+                  hz.t = Math.max(hz.t, 3.4);
+                  hz.tick = 0.08;
+                }
               }
             }
+            if (typeof hurt === 'function') hurt(best, Math.round(baseDmg * biteMult * (best.road4VulnMult || 1.0)), 'claw');
           }
-          if (typeof hurt === 'function') hurt(best, Math.round(baseDmg * biteMult * (best.road4VulnMult || 1.0)), 'claw');
         }
+      }
+
+      // Обновляем шлейф ленты вьюги / углей за волком
+      const zNow = al.pounceT > 0 ? Math.sin((1 - al.pounceT / (al.pounceDur || 0.32)) * Math.PI) * (al.isPincer ? 28 : 22) : 0;
+      const head = al.trail[0];
+      if (!head || Math.hypot(al.x - head.x, al.y - head.y) >= 6) {
+        al.trail.unshift({ x: al.x, y: al.y, z: zNow });
+        if (al.trail.length > 7) al.trail.pop();
+      } else if (al.trail.length > 0 && !al.moving && al.pounceT <= 0) {
+        al.trail.pop();
       }
     });
 
-    // ЖЁСТКАЯ ПОКАДРОВАЯ СЕПАРАЦИЯ ВОЛКОВ (minSep = 78 px — НИКОГДА не слипаются и не перекрывают друг друга!)
+    // ЖЁСТКАЯ ПОКАДРОВАЯ СЕПАРАЦИЯ ВОЛКОВ (minSep = 78 px — НИКОГДА не слипаются!)
     if (road.allies.length >= 2) {
       const a0 = road.allies[0], a1 = road.allies[1];
       let sx = a1.x - a0.x, sy = a1.y - a0.y;
@@ -4386,12 +5411,27 @@
       if (e.hp <= 0 || !e.road4Custom) continue;
 
       const anim = ensureAnimTracker(e, nowS, g.x);
-      const chillMult = (e._chillUntil && g.t < e._chillUntil) ? 0.65 : 1.0;
+      const chillMult = (e._chillUntil && g.t < e._chillUntil) ? 0.62 : 1.0;
 
-      if (e.road4VulnMult > 1 && (!e.stun || e.stun <= 0) && (!e.stunT || e.stunT <= 0) && (!e.hungryT || e.hungryT <= 0)) {
-        e.road4VulnMult = 1.0;
+      // Огненный ожог Чёрного пса / пороховых бочек тикает каждые 0,5 с!
+      if (e._burnUntil && g.t < e._burnUntil) {
+        e._burnTick = (e._burnTick || 0) - dt;
+        if (e._burnTick <= 0) {
+          e._burnTick = 0.50;
+          if (typeof hurt === 'function') hurt(e, Math.round(34 * (e.road4VulnMult || 1.0)), 'dragon');
+        }
       }
-      if (road.gifts.giantBane && (e.elite || e.road4ActBoss === 3)) {
+
+      if (e.road4Kind === 'boss_root_node') {
+        continue;
+      }
+
+      if (e.road4ActBoss !== 1 && e.road4ActBoss !== 2 && e.road4ActBoss !== 3) {
+        if (e.road4VulnMult > 1 && (!e.stun || e.stun <= 0) && (!e.stunT || e.stunT <= 0) && (!e.hungryT || e.hungryT <= 0)) {
+          e.road4VulnMult = 1.0;
+        }
+      }
+      if (road.gifts.giantBane && e.elite) {
         e.road4VulnMult = Math.max(e.road4VulnMult || 1, 1.30);
       }
 
@@ -4424,70 +5464,75 @@
         }
       }
 
-      // 0. БАЗОВАЯ ПЕХОТА 3 ЗЕМЕЛЬ (Коряжник, Мраморный Истукан, Орк-дубинщик — 100% свой ИИ, удар + FX, 0 человеческих трупов Гл. 1–3!)
+      // 0. БАЗОВАЯ ПЕХОТА 3 ЗЕМЕЛЬ (Коряжник, Мраморный Истукан, Орк-дубинщик — жёсткий реальный урон!)
       if (e.road4Kind === 'snag' || e.road4Kind === 'idol' || e.road4Kind === 'orc') {
         if (anim.windupUntil <= nowS && dist > e.r + 12) {
           slideMove(e, ux * e.speed * chillMult * dt, uy * e.speed * chillMult * dt, e.r);
         }
         e.r4Cd -= dt;
-        if (dist < 52 && e.r4Cd <= 0 && anim.windupUntil <= nowS) {
-          e.r4Cd = 1.05;
-          startEnemyAttackAnim(anim, nowS, 0.24, 0.20, 0.15);
-          if (dist < e.r + 22) {
-            heroDamage(e.road4Kind === 'orc' ? 0.095 : (e.road4Kind === 'idol' ? 0.08 : 0.065), e);
+        if (dist < 54 && e.r4Cd <= 0 && anim.windupUntil <= nowS) {
+          e.r4Cd = 0.96;
+          startEnemyAttackAnim(anim, nowS, 0.22, 0.20, 0.14);
+          if (dist < e.r + 24) {
+            heroFlatDamage(e.road4Kind === 'orc' ? 98 : (e.road4Kind === 'idol' ? 82 : 56), e);
           }
         }
       }
-      // 1. БАГРОВЫЙ ЖАЛОПЛЮЙ (негуманоидный лесной скорпион: заряд жала -> зубчатая дорожка -> выстрел быстрым шипом со шлейфом!)
+      // 1. БАГРОВЫЙ ЖАЛОПЛЮЙ (лесной скорпион: одиночный или парный залп быстрыми ядовитыми шипами!)
       else if (e.road4Kind === 'spitter') {
         if (e.pendingSpit) {
           e.pendingSpit.t -= dt;
           if (e.pendingSpit.t <= 0) {
             const ps = e.pendingSpit;
             e.pendingSpit = null;
-            addSlashBurst(e.x + ps.ux * 18, e.y - 22 + ps.uy * 18, Math.atan2(ps.uy, ps.ux), 24, 'foe_bark', 0.18);
-            road.hazards.push({
-              kind: 'scorpion_bolt',
-              x: e.x + ps.ux * 18,
-              y: e.y - 14 + ps.uy * 18,
-              vx: ps.ux * 410,
-              vy: ps.uy * 410,
-              dist: 0,
-              maxDist: ps.len,
-              trail: [],
-              foe: e
-            });
+            const baseA = Math.atan2(ps.uy, ps.ux);
+            const angles = ps.twin ? [baseA - 0.14, baseA + 0.14] : [baseA];
+            addSlashBurst(e.x + ps.ux * 18, e.y - 22 + ps.uy * 18, baseA, 26, 'foe_bark', 0.18);
+            for (const sa of angles) {
+              road.hazards.push({
+                kind: 'scorpion_bolt',
+                x: e.x + Math.cos(sa) * 18,
+                y: e.y - 14 + Math.sin(sa) * 18,
+                vx: Math.cos(sa) * 435,
+                vy: Math.sin(sa) * 435,
+                dist: 0,
+                maxDist: ps.len,
+                trail: [],
+                foe: e
+              });
+            }
           }
           continue;
         }
-        if (anim.windupUntil <= nowS && dist > 255) {
+        if (anim.windupUntil <= nowS && dist > 250) {
           slideMove(e, ux * e.speed * chillMult * dt, uy * e.speed * chillMult * dt, e.r);
-        } else if (anim.windupUntil <= nowS && dist < 135) {
+        } else if (anim.windupUntil <= nowS && dist < 130) {
           slideMove(e, -ux * e.speed * 0.55 * chillMult * dt, -uy * e.speed * 0.55 * chillMult * dt, e.r);
         }
         e.r4Cd -= dt;
-        if (e.r4Cd <= 0 && dist < 385) {
-          e.r4Cd = 2.85;
-          startEnemyAttackAnim(anim, nowS, 0.56, 0.22, 0.16);
-          const ray = raycastCover(e.x, e.y, ux, uy, 365);
-          road.hazards.push({ kind: 'smear', x1: e.x, y1: e.y, ux, uy, len: ray.len, windup: 0.56, maxW: 0.56, foe: e });
-          e.pendingSpit = { t: 0.55, ux, uy, len: ray.len };
+        if (e.r4Cd <= 0 && dist < 395) {
+          e.r4Cd = 2.55;
+          const twin = road.clock >= 90 && Math.random() < 0.42;
+          startEnemyAttackAnim(anim, nowS, 0.52, 0.22, 0.16);
+          const ray = raycastCover(e.x, e.y, ux, uy, 375);
+          road.hazards.push({ kind: 'smear', x1: e.x, y1: e.y, ux, uy, len: ray.len, windup: 0.52, maxW: 0.52, foe: e });
+          e.pendingSpit = { t: 0.51, ux, uy, len: ray.len, twin };
         }
       }
-      // 2. КАМЕННЫЙ ГОРГУЛЁНОК (одиночный крылатый перехватчик Стеклянного двора!)
+      // 2. КАМЕННЫЙ ГОРГУЛЁНОК (стремительный крылатый перехватчик Стеклянного дома!)
       else if (e.road4Kind === 'chick') {
-        const dashMult = anim.strikeUntil > nowS ? 1.85 : 1.0;
+        const dashMult = anim.strikeUntil > nowS ? 1.92 : 1.0;
         if (anim.windupUntil <= nowS) {
           slideMove(e, ux * e.speed * dashMult * chillMult * dt, uy * e.speed * dashMult * chillMult * dt, e.r);
         }
-        if (dist < e.r + 14) heroDamage(0.08, e);
+        if (dist < e.r + 15) heroFlatDamage(76, e);
         e.r4Cd -= dt;
-        if (e.r4Cd <= 0 && dist < 155) {
-          e.r4Cd = 2.4;
-          startEnemyAttackAnim(anim, nowS, 0.34, 0.32, 0.14);
+        if (e.r4Cd <= 0 && dist < 165) {
+          e.r4Cd = 2.15;
+          startEnemyAttackAnim(anim, nowS, 0.30, 0.32, 0.14);
         }
       }
-      // 3. ОРК-КАМНЕМЁТ (замах булыжником над головой -> бросок навесом с пылевым шлейфом и осколочным взрывом!)
+      // 3. ОРК-КАМНЕМЁТ (бросок тяжёлого булыжника с упреждением на ход Миши!)
       else if (e.road4Kind === 'thrower') {
         if (e.pendingThrow) {
           e.pendingThrow.t -= dt;
@@ -4496,31 +5541,42 @@
             e.pendingThrow = null;
             addSlashBurst(e.x + ux * 16, e.y - 24, Math.atan2(pt.ty - e.y, pt.tx - e.x), 24, 'foe_orc', 0.16);
             road.airDrops.push({
-              sprite: 'proj_boulder', drawH: 36, spin: 5.8, arcH: 120,
-              sx: e.x, sy: e.y - 24, tx: pt.tx, ty: pt.ty, r: 44, t: 0.88, maxT: 0.88, pct: 0.10, shatterMat: 'stone', foe: e
+              sprite: 'proj_boulder', drawH: 38, spin: 5.8, arcH: 122,
+              sx: e.x, sy: e.y - 24, tx: pt.tx, ty: pt.ty, r: 46, t: 0.84, maxT: 0.84, flatDmg: 106, shatterMat: 'stone', foe: e
             });
           }
           continue;
         }
-        if (dist > 285) slideMove(e, ux * e.speed * chillMult * dt, uy * e.speed * chillMult * dt, e.r);
+        if (dist > 280) slideMove(e, ux * e.speed * chillMult * dt, uy * e.speed * chillMult * dt, e.r);
         e.r4Cd -= dt;
-        if (e.r4Cd <= 0 && dist < 395) {
-          e.r4Cd = 2.85;
-          startEnemyAttackAnim(anim, nowS, 0.46, 0.22, 0.16);
-          e.pendingThrow = { t: 0.46, tx: g.x, ty: g.y };
+        if (e.r4Cd <= 0 && dist < 405) {
+          e.r4Cd = 2.55;
+          startEnemyAttackAnim(anim, nowS, 0.44, 0.22, 0.16);
+          const leadX = Math.max(130, Math.min(W_WIDTH - 130, g.x + (Math.cos(ch4SkillState.faceAng) * 34)));
+          const leadY = Math.max(460, Math.min(W_HEIGHT - 120, g.y + (Math.sin(ch4SkillState.faceAng) * 34)));
+          e.pendingThrow = { t: 0.44, tx: leadX, ty: leadY };
         }
       }
-      // 4. ЭЛИТЫ ЛЕСА И ДВОРА (Старый Пень и Каменный Гость)
+      // 4. ЭЛИТЫ ЛЕСА И СТЕКЛЯННОГО ДОМА (Старый Пень и Каменный Гость)
       else if (e.road4Kind === 'elite_stump' || e.road4Kind === 'elite_guest') {
         if (anim.windupUntil <= nowS) slideMove(e, ux * e.speed * chillMult * dt, uy * e.speed * chillMult * dt, e.r);
-        if (dist < e.r + 14) heroDamage(0.11, e);
+        if (dist < e.r + 15) heroFlatDamage(e.road4Kind === 'elite_guest' ? 92 : 78, e);
         e.r4Cd -= dt;
-        const maxRange = e.road4Kind === 'elite_guest' ? 430 : 325;
+        const maxRange = e.road4Kind === 'elite_guest' ? 435 : 335;
         if (e.r4Cd <= 0 && dist < maxRange) {
-          e.r4Cd = 3.7;
-          startEnemyAttackAnim(anim, nowS, 0.72, 0.24, 0.18);
+          e.r4Cd = 3.2;
+          startEnemyAttackAnim(anim, nowS, 0.68, 0.24, 0.18);
           const ray = raycastCover(e.x, e.y, ux, uy, maxRange);
-          road.hazards.push({ kind: 'crack', x1: e.x, y1: e.y, ux, uy, len: ray.len, w: 48, windup: 0.74, maxW: 0.74, mat: e.road4Kind === 'elite_guest' ? 'stone' : 'wood', foe: e });
+          road.hazards.push({
+            kind: 'crack', x1: e.x, y1: e.y, ux, uy, len: ray.len, w: 50,
+            windup: 0.70, maxW: 0.70, flatDmg: e.road4Kind === 'elite_guest' ? 132 : 116,
+            mat: e.road4Kind === 'elite_guest' ? 'stone' : 'wood', foe: e
+          });
+          // Каменный Гость своим ударом трости будит ближайшую спящую статую Стеклянного дома!
+          if (e.road4Kind === 'elite_guest') {
+            const sleeper = road.statues.find(st => st.state === 'sleep' && Math.hypot(st.x - e.x, st.y - e.y) < 340);
+            if (sleeper) { sleeper.state = 'waking'; sleeper.wakeT = 0.75; }
+          }
         }
       }
       // 5. ЭЛИТА БЕРЕГА: ОРК-ЗДОРОВЯК
@@ -4536,7 +5592,7 @@
         if (targetBoil) {
           const bx = targetBoil.x - e.x, by = targetBoil.y - e.y;
           const d = Math.hypot(bx, by) || 1;
-          slideMove(e, (bx / d) * 106 * chillMult * dt, (by / d) * 106 * chillMult * dt, e.r);
+          slideMove(e, (bx / d) * 110 * chillMult * dt, (by / d) * 110 * chillMult * dt, e.r);
           if (d < 42) {
             targetBoil.boiling = false; targetBoil.cd = 75;
             e.hp = Math.min(e.max * 1.25, e.hp + e.max * 0.25);
@@ -4546,14 +5602,14 @@
           }
         } else {
           if (anim.windupUntil <= nowS) slideMove(e, ux * e.speed * chillMult * dt, uy * e.speed * chillMult * dt, e.r);
-          if (dist < e.r + 14) heroDamage(0.12, e);
+          if (dist < e.r + 15) heroFlatDamage(108, e);
           e.r4Cd -= dt;
-          if (e.r4Cd <= 0 && dist < 350) {
-            e.r4Cd = 3.4;
-            startEnemyAttackAnim(anim, nowS, 0.52, 0.24, 0.18);
+          if (e.r4Cd <= 0 && dist < 365) {
+            e.r4Cd = 3.0;
+            startEnemyAttackAnim(anim, nowS, 0.48, 0.24, 0.18);
             road.airDrops.push({
-              sprite: 'proj_boulder', drawH: 46, spin: 4.5, arcH: 132, flaming: true,
-              sx: e.x, sy: e.y - 26, tx: g.x, ty: g.y, r: 58, t: 0.92, maxT: 0.92, pct: 0.13, shatterMat: 'orc', foe: e
+              sprite: 'proj_boulder', drawH: 48, spin: 4.5, arcH: 132, flaming: true,
+              sx: e.x, sy: e.y - 26, tx: g.x, ty: g.y, r: 60, t: 0.88, maxT: 0.88, flatDmg: 136, shatterMat: 'orc', foe: e
             });
           }
         }
@@ -4578,16 +5634,35 @@
   }
 
   function stepBossForest(b, dt, nowS, anim) {
-    const phase2 = b.hp <= b.max * 0.5;
+    const phase2 = b.hp <= b.max * 0.58;
     if (phase2 && !b.phase2Awoken) {
-      triggerBossPhase2Awakening(b, 'resin', 'Хозяин леса в ярости — Фаза II! Корни бьют крестом!', 'foe_bark');
+      triggerBossPhase2Awakening(b, 'resin', 'Хозяин леса покрылся Древесным Панцирем (-55% урона)! Разбей 3 Узла Панциря!', 'foe_bark');
+      for (let k = 0; k < 3; k++) {
+        const ang = -Math.PI * 0.5 + (k * Math.PI * 2) / 3;
+        const nPos = { x: b.x + Math.cos(ang) * 195, y: b.y + Math.sin(ang) * 175 };
+        settleEntity(nPos, 22);
+        spawnRoadFoe('boss_root_node', nPos, 4500);
+        spawnMaterialParticles(nPos.x, nPos.y - 12, 'resin', 12, { speed: 78 });
+      }
     }
+
+    const aliveNodes = b.phase2Awoken && Array.isArray(g?.enemies)
+      ? g.enemies.filter(n => n && n.hp > 0 && n.road4Kind === 'boss_root_node').length
+      : 0;
+    if (aliveNodes > 0) {
+      b.road4VulnMult = 0.45;
+      b.hp = Math.min(b.max, b.hp + aliveNodes * 42 * dt);
+    } else if (b.phase2Awoken) {
+      b.road4VulnMult = 1.35;
+    } else {
+      b.road4VulnMult = 1.0;
+    }
+
     const dx = g.x - b.x, dy = g.y - b.y;
     const dist = Math.hypot(dx, dy) || 1;
-    if (dist < b.r + 16) heroDamage(0.14, b);
+    if (dist < b.r + 18) heroFlatDamage(92, b);
 
-    // Хозяин леса тяжело шагает корнями к Мише между ударами (6 кадров шага!)
-    if (b.breathWindup <= 0 && b.slamUntil <= nowS && anim.windupUntil <= nowS && dist > 110) {
+    if (b.breathWindup <= 0 && b.slamUntil <= nowS && anim.windupUntil <= nowS && dist > 105) {
       slideMove(b, (dx / dist) * b.speed * dt, (dy / dist) * b.speed * dt, b.r);
     }
 
@@ -4606,98 +5681,158 @@
         }
         b.slamUntil = nowS + 0.38;
         road.hazards.push({ kind: 'pollen_wave', x: b.x, y: b.y, t: 0.48 });
-        spawnMaterialParticles(b.x, b.y - 36, 'resin', 16, { speed: 120 });
+        spawnMaterialParticles(b.x, b.y - 36, 'resin', 18, { speed: 125 });
         if (typeof sfx === 'function') sfx('bossVolley');
-        if (!safe) heroDamage(0.36, b);
+        if (!safe) {
+          heroFlatDamage(255, b);
+        } else {
+          addSlashBurst(g.x, g.y - 18, -Math.PI * 0.5, 42, 'word_steel', 0.26);
+          if (!b._dodgedOnce && typeof announce === 'function') {
+            b._dodgedOnce = true;
+            announce('Укрытие за стволом спасло от Багрового Выдоха!', { seconds: 2.6 });
+          }
+        }
+
+        // В Фазе II каждый Багровый Выдох раскалывает 1 дальнее дерево свиты (до минимума 2 живых укрытий)!
+        if (phase2 && b.giant.retinue.length > 2) {
+          let farIdx = -1, farD = -1;
+          b.giant.retinue.forEach((tr, idx) => {
+            const dH = Math.hypot(tr.x - g.x, tr.y - g.y);
+            if (dH > farD) { farD = dH; farIdx = idx; }
+          });
+          if (farIdx >= 0) {
+            const brokenTr = b.giant.retinue.splice(farIdx, 1)[0];
+            const tIdx = road.trunks.indexOf(brokenTr);
+            if (tIdx >= 0) road.trunks.splice(tIdx, 1);
+            spawnMaterialParticles(brokenTr.x, brokenTr.y - 24, 'wood', 18, { speed: 95 });
+            road.hazards.push({ kind: 'crater_scar', x: brokenTr.x, y: brokenTr.y, r: 68, t: 1.4 });
+          }
+        }
       }
     } else {
       b.breathCd -= dt;
       if (b.breathCd <= 0) {
-        b.breathMax = phase2 ? 2.4 : 2.8;
+        b.breathMax = phase2 ? 2.35 : 2.7;
         b.breathWindup = b.breathMax;
-        b.breathCd = phase2 ? 8.5 : 10.5;
+        b.breathCd = phase2 ? 8.2 : 10.0;
+        if (!b._warnedBreath && typeof announce === 'function') {
+          b._warnedBreath = true;
+          announce('Багровый Выдох! Срочно встань в светлую полосу тени ЗА стволом дерева!', { seconds: 2.8, priority: 9, now: true });
+        }
       }
     }
 
     b.rootsCd -= dt;
     if (b.rootsCd <= 0) {
-      b.rootsCd = phase2 ? 5.4 : 6.4;
+      b.rootsCd = phase2 ? 4.8 : 5.8;
       startEnemyAttackAnim(anim, nowS, 0.42, 0.24, 0.16);
       b.slamUntil = nowS + 0.42;
       spawnMaterialParticles(b.x, b.y - 10, 'wood', 10, { speed: 75 });
       const aimA = Math.atan2(dy, dx);
-      const offsets = phase2 ? [0, 1.55, 3.14, 4.72] : [0, 1.95, 4.18];
+      const offsets = phase2 ? [0, 1.05, 2.09, 3.14, 4.19, 5.23] : [0, 1.57, 3.14, 4.71];
       offsets.forEach(off => {
         const a = aimA + off;
         road.hazards.push({
           kind: 'roots', x1: b.x, y1: b.y,
-          x2: b.x + Math.cos(a) * 410, y2: b.y + Math.sin(a) * 410,
-          w: 38, windup: 0.9, active: false, age: 0, t: 4.0, foe: b
+          x2: b.x + Math.cos(a) * 425, y2: b.y + Math.sin(a) * 425,
+          w: 40, windup: 0.85, active: false, age: 0, t: 4.0, foe: b
         });
       });
     }
 
     b.seedCd -= dt;
     if (b.seedCd <= 0) {
-      b.seedCd = 8.4;
+      b.seedCd = phase2 ? 7.4 : 8.4;
       startEnemyAttackAnim(anim, nowS, 0.36, 0.22, 0.14);
-      const cnt = phase2 ? 8 : 5;
+      const cnt = phase2 ? 8 : 6;
       for (let k = 0; k < cnt; k++) {
         road.airDrops.push({
           sprite: 'proj_seed', drawH: 40, spin: 6.2, arcH: 145,
           sx: b.x, sy: b.y - 46,
           tx: b.x + (Math.random() - 0.5) * 620,
           ty: b.y + (Math.random() - 0.5) * 620,
-          r: 40, t: 1.05, maxT: 1.05, pct: 0.11, spawnKind: 'snag', shatterMat: 'wood', foe: b
+          r: 42, t: 1.02, maxT: 1.02, flatDmg: 82, spawnKind: (k % 3 === 0) ? 'spitter' : 'snag', shatterMat: 'wood', foe: b
         });
       }
     }
   }
 
   function stepBossGargoyle(b, dt, nowS, anim) {
-    const phase2 = b.hp <= b.max * 0.5;
+    const phase2 = b.hp <= b.max * 0.55;
     if (phase2 && !b.phase2Awoken) {
-      triggerBossPhase2Awakening(b, 'stone', 'Горгулья взмывает в бурю — Фаза II! Двойной веер перьев!', 'foe_stone');
+      triggerBossPhase2Awakening(b, 'stone', 'Горгулья в буре — Фаза II! Двойное Пике и восстановлены колонны!', 'foe_stone');
+      // Гарантия от софт-лока: если все колонны ротонды уже сбиты, в Фазе II поднимаются 3 хрустальных обелиска!
+      const intact = b.rotunda.cols.filter(c => !c.broken).length;
+      if (intact < 2) {
+        b.rotunda.cols.slice(0, 3).forEach(col => {
+          col.broken = false;
+          spawnMaterialParticles(col.x, col.y - 18, 'stone', 12);
+        });
+      }
     }
     if (b.stunT > 0) {
       b.stunT -= dt;
-      b.road4VulnMult = 2.0;
-      if (b.stunT <= 0) b.road4VulnMult = 1.0;
+      b.road4VulnMult = Math.max(b.road4VulnMult || 2.0, 2.1);
+      if (b.stunT <= 0) b.road4VulnMult = 0.50;
       return;
+    }
+    // В воздухе Каменная Чешуя режет прямой урон вдвое — нужно ловить Горгулью на колонны или витрины!
+    b.road4VulnMult = 0.50;
+
+    // Анти-софтлок: если все 6 колонн разбиты, раз в 14 с восстанавливаем 2 крайние колонны
+    if (!b.rotunda.cols.some(c => !c.broken)) {
+      b._pillarRegen = (b._pillarRegen || 0) + dt;
+      if (b._pillarRegen >= 12.0) {
+        b._pillarRegen = 0;
+        b.rotunda.cols.slice(0, 2).forEach(col => { col.broken = false; spawnMaterialParticles(col.x, col.y - 16, 'word', 10); });
+      }
     }
 
     if (b.diveState === 'hover') {
       b.diveTimer -= dt;
       b.volleyCd -= dt;
       b.gustAcc = (b.gustAcc || 0) + dt;
-      // Взмахи мраморных крыльев поднимают каменную пыль под Горгульей!
       if (b.gustAcc >= 0.38) {
         b.gustAcc = 0;
         spawnMaterialParticles(b.x, b.y + 4, 'stone', 2, { speed: 46, vz: 25, life: 0.28, size: 3 });
       }
       if (b.volleyCd <= 0) {
-        b.volleyCd = phase2 ? 2.2 : 3.0;
+        b.volleyCd = phase2 ? 1.85 : 2.55;
         startEnemyAttackAnim(anim, nowS, 0.24, 0.22, 0.12);
         if (typeof sfx === 'function') sfx('bossVolley');
         const base = Math.atan2(g.y - b.y, g.x - b.x);
         const count = phase2 ? 3 : 2;
         for (let k = -count; k <= count; k++) {
-          const a = base + k * 0.21;
+          const a = base + k * 0.20;
           road.hazards.push({
-            kind: 'feather_shot', x: b.x, y: b.y, vx: Math.cos(a) * 285, vy: Math.sin(a) * 285, t: 2.5, foe: b
+            kind: 'feather_shot', x: b.x, y: b.y, vx: Math.cos(a) * 305, vy: Math.sin(a) * 305, t: 2.5, foe: b
           });
+        }
+        if (phase2) {
+          for (const off of [-0.31, -0.10, 0.10, 0.31]) {
+            const a = base + off;
+            road.hazards.push({
+              kind: 'feather_shot', x: b.x, y: b.y, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, t: 2.7, foe: b
+            });
+          }
         }
       }
       if (b.diveTimer <= 0 && road.pen) {
+        b.hoverCount = (b.hoverCount || 0) + 1;
+        if (b.hoverCount % 2 === 0 && g.enemies.length < 28) {
+          spawnRoadFoe('chick', { x: road.pen.x - 210, y: road.pen.y - 120 });
+          spawnRoadFoe('chick', { x: road.pen.x + 210, y: road.pen.y + 120 });
+        }
         const leftSide = g.x > road.pen.x;
-        b.x = road.pen.x + (leftSide ? -195 : 195);
-        b.y = Math.max(road.pen.y - 140, Math.min(road.pen.y + 140, g.y + (Math.random() - 0.5) * 90));
+        b.x = road.pen.x + (leftSide ? -205 : 205);
+        b.y = Math.max(road.pen.y - 145, Math.min(road.pen.y + 145, g.y + (Math.random() - 0.5) * 90));
         b.diveState = 'aim';
-        b.diveTimer = 1.5;
+        b.diveTimer = phase2 ? 1.32 : 1.48;
+        b.chainDivesLeft = phase2 ? 1 : 0;
       }
     } else if (b.diveState === 'aim') {
       b.diveTimer -= dt;
-      if (b.diveTimer > 0.7) {
+      if (b.diveTimer > 0.62) {
         const dx = g.x - b.x, dy = g.y - b.y;
         const d = Math.hypot(dx, dy) || 1;
         b.ux = dx / d; b.uy = dy / d;
@@ -4708,7 +5843,7 @@
         if (typeof sfx === 'function') sfx('claw');
       }
     } else if (b.diveState === 'dive') {
-      const step = 770 * dt;
+      const step = 795 * dt;
       b.x += b.ux * step;
       b.y += b.uy * step;
       b.diveDist += step;
@@ -4725,44 +5860,107 @@
         if (!col.broken && Math.hypot(b.x - col.x, b.y - col.y) < b.r + col.r + 18) {
           col.broken = true;
           spawnMaterialParticles(col.x, col.y - 22, 'stone', 22, { speed: 105 });
-          road.hazards.push({ kind: 'crater_scar', x: col.x, y: col.y, r: 86, t: 1.4 });
-          addSlashBurst(col.x, col.y - 18, 0, 74, 'foe_stone', 0.28);
-          addSlashBurst(col.x, col.y - 18, Math.PI, 74, 'foe_stone', 0.28);
-          b.stunT = 3.2;
-          b.road4VulnMult = 2.0;
+          road.hazards.push({ kind: 'crater_scar', x: col.x, y: col.y, r: 88, t: 1.4 });
+          addSlashBurst(col.x, col.y - 18, 0, 76, 'prism_hit', 0.28);
+          addSlashBurst(col.x, col.y - 18, Math.PI, 76, 'prism_hit', 0.28);
+          b.stunT = 3.5;
+          b.road4VulnMult = 2.4;
+          b.chainDivesLeft = 0;
           b.diveState = 'hover';
           b.diveTimer = 2.2;
+          g.coins = (g.coins || 0) + 35;
+          const hAmt = Math.round(g.maxhp * 0.10);
+          if (typeof heal === 'function') heal(hAmt, false, 'breakable');
+          else g.hp = Math.min(g.maxhp, g.hp + hAmt);
+          if (Array.isArray(g.gems)) g.gems.push({ x: col.x, y: col.y, v: 28, largeXp: true });
           if (typeof sfx === 'function') sfx('ukhnebBoom');
-          if (typeof announce === 'function') announce('Колонна вдребезги! Горгулья оглушена на полу (3,2 с) — УРОН ×2!', { seconds: 3.2 });
+          if (typeof announce === 'function') announce('Колонна вдребезги! Чешуя Горгульи расколота (3,5 с, УРОН ×2,4) + трофеи!', { seconds: 3.4 });
           return;
         }
       }
-      if (Math.hypot(b.x - g.x, b.y - g.y) < 98) heroDamage(0.28, b);
+      if (Math.hypot(b.x - g.x, b.y - g.y) < 96) heroFlatDamage(188, b);
 
       if (b.diveDist > 760 || (road.pen && !isInsideBossPen(road.pen, b.x, b.y, 32))) {
-        b.diveState = 'hover';
-        b.diveTimer = phase2 ? 1.6 : 2.4;
+        if (b.chainDivesLeft > 0 && road.pen) {
+          b.chainDivesLeft -= 1;
+          b.x = Math.max(road.pen.x - 240, Math.min(road.pen.x + 240, b.x));
+          b.y = Math.max(road.pen.y - 180, Math.min(road.pen.y + 180, b.y));
+          b.diveState = 'aim';
+          b.diveTimer = 1.05;
+        } else {
+          b.diveState = 'hover';
+          b.diveTimer = phase2 ? 1.55 : 2.3;
+        }
       }
     }
   }
 
+  function launchFatBellyJump(b, isSecondJump) {
+    const tx = g.x, ty = g.y;
+    const flightT = isSecondJump ? 0.88 : 1.12;
+    b.jumpingHidden = true;
+    road.airDrops.push({
+      atlas: 'atlas_boss_fat', drawH: 242, spin: 0, arcH: isSecondJump ? 148 : 178,
+      sx: b.x, sy: b.y, tx, ty, r: 138, t: flightT, maxT: flightT, flatDmg: 205, shatterMat: 'orc', foe: b,
+      onLand: () => {
+        b.x = tx; b.y = ty;
+        spawnMaterialParticles(tx, ty - 12, 'orc', 18, { speed: 115 });
+        road.hazards.push({ kind: 'crater_scar', x: tx, y: ty, r: 138, t: 1.6 });
+        addSlashBurst(tx, ty - 12, 0, 108, 'boss_maul', 0.28);
+        addSlashBurst(tx, ty - 12, Math.PI, 108, 'boss_maul', 0.28);
+        if (typeof sfx === 'function') sfx('ukhnebBoom');
+        if (b.chainJumpsLeft > 0 && g && !g.ended && b.hp > 0) {
+          b.chainJumpsLeft -= 1;
+          launchFatBellyJump(b, true);
+        } else {
+          b.jumpingHidden = false;
+          b.restT = 2.0;
+        }
+      }
+    });
+  }
+
   function stepBossFat(b, dt, nowS, anim) {
     if (b.jumpingHidden) return;
-    const phase2Early = b.hp <= b.max * 0.5;
-    if (phase2Early && !b.phase2Awoken) {
-      triggerBossPhase2Awakening(b, 'resin', 'Толстый раскалил молот — Фаза II! Залп с лодок усилен!', 'boss_maul');
-    }
-    if (b.restT > 0) { b.restT -= dt; return; }
-    if (b.hungryT > 0) {
-      b.hungryT -= dt;
-      b.road4VulnMult = Math.max(road.gifts.giantBane ? 1.30 : 1.0, 1.15);
+    const phase2 = b.hp <= b.max * 0.55;
+    if (phase2 && !b.phase2Awoken) {
+      triggerBossPhase2Awakening(b, 'resin', 'Толстый раскалил молот — Фаза II! Двойной прыжок и шквал с лодок!', 'boss_maul');
     }
 
-    const phase2 = b.hp <= b.max * 0.5;
+    if (b.fedArmorT > 0) b.fedArmorT = Math.max(0, b.fedArmorT - dt);
+    if (b.hungryT > 0) b.hungryT = Math.max(0, b.hungryT - dt);
+
+    const baneMult = road.gifts.giantBane ? 1.30 : 1.0;
+    if (b.restT > 0) {
+      b.restT -= dt;
+      b.road4VulnMult = 1.45 * baneMult;
+      return;
+    }
+    if (b.fedArmorT > 0) {
+      b.road4VulnMult = 0.65 * baneMult;
+    } else if (b.hungryT > 0) {
+      b.road4VulnMult = 1.30 * baneMult;
+    } else {
+      b.road4VulnMult = 1.0 * baneMult;
+    }
+
+    // Детерминированный таймер кругового удара молотом (без setTimeout — безопасно на паузе и модалках!)
+    if (b.pendingCleaveT > 0) {
+      b.pendingCleaveT -= dt;
+      if (b.pendingCleaveT <= 0) {
+        const cAng = b.pendingCleaveAng || 0;
+        for (const off of [-0.55, 0, 0.55]) {
+          addSlashBurst(b.x + Math.cos(cAng + off) * 36, b.y - 18 + Math.sin(cAng + off) * 36, cAng + off, 102, 'boss_maul', 0.28);
+        }
+        spawnMaterialParticles(b.x + Math.cos(cAng) * 44, b.y - 10 + Math.sin(cAng) * 44, 'resin', 12, { speed: 94 });
+        if (Math.hypot(g.x - b.x, g.y - b.y) < 148) heroFlatDamage(152, b);
+      }
+    }
+
     const pace = b.hungryT > 0 ? 1.28 : 1.0;
 
-    if (!b.meal66 && b.hp <= b.max * 0.66) { b.meal66 = true; beginFatMeal(b); }
-    else if (!b.meal33 && b.hp <= b.max * 0.33) { b.meal33 = true; beginFatMeal(b); }
+    if (!b.meal66 && b.hp <= b.max * 0.70) { b.meal66 = true; beginFatMeal(b); }
+    else if (!b.meal33 && b.hp <= b.max * 0.35) { b.meal33 = true; beginFatMeal(b); }
 
     if (b.eatingTarget) {
       const ca = b.eatingTarget;
@@ -4770,25 +5968,27 @@
         b.eatingTarget = null;
         b.drinkingNow = false;
         b.hungryT = 10.0;
+        b.fedArmorT = 0;
         spawnMaterialParticles(b.x, b.y - 52, 'resin', 14, { speed: 85 });
-        if (typeof announce === 'function') announce('Котёл опрокинут! Толстый остался без Обеда — ярость «ГОЛОДНЫЙ» (10 с)!', { seconds: 3.8 });
+        if (typeof announce === 'function') announce('Котёл опрокинут! Толстый без Обеда — ярость «ГОЛОДНЫЙ» (+30% урона по боссу)!', { seconds: 3.8 });
       } else {
         const dx = ca.x - b.x, dy = ca.y - b.y;
         const d = Math.hypot(dx, dy) || 1;
         if (d > 34) {
           b.drinkingNow = false;
-          slideMove(b, (dx / d) * 126 * dt, (dy / d) * 126 * dt, b.r);
+          slideMove(b, (dx / d) * 134 * dt, (dy / d) * 134 * dt, b.r);
         } else {
           b.drinkingNow = true;
           b.eatT -= dt;
           if (b.eatT <= 0) {
-            ca.boiling = false; ca.cd = 75;
+            ca.boiling = false; ca.cd = 65;
             b.eatingTarget = null;
             b.drinkingNow = false;
-            b.hp = Math.min(b.max, b.hp + Math.round(b.max * 0.12));
+            b.hp = Math.min(b.max, b.hp + Math.round(b.max * 0.14));
+            b.fedArmorT = 12.0;
             spawnMaterialParticles(b.x, b.y - 42, 'steam', 10, { round: true, vz: 85, size: 7 });
             if (typeof sfx === 'function') sfx('heal');
-            if (typeof announce === 'function') announce('Толстый выпил котёл (+12% HP)! Сбивай котлы до Обеда!', { seconds: 3.5 });
+            if (typeof announce === 'function') announce('Толстый выпил котёл (+14% HP и Сытая Броня -35% на 12 с)! Сбивай котлы до Обеда!', { seconds: 3.8 });
           }
         }
         return;
@@ -4800,68 +6000,56 @@
     if (anim.windupUntil <= nowS) {
       slideMove(b, (dx / dist) * b.speed * pace * dt, (dy / dist) * b.speed * pace * dt, b.r);
     }
-    if (dist < b.r + 14) heroDamage(0.15, b);
+    if (dist < b.r + 15) heroFlatDamage(112, b);
 
-    // 1. Круговой удар боевым молотом «Вихрь раскалённого молота» (срабатывает и на средней дистанции при выходе!)
-    b.cleaveCd = (b.cleaveCd || 1.8) - dt * pace;
+    // 1. Круговой удар боевым молотом «Вихрь раскалённого молота»
+    b.cleaveCd = (b.cleaveCd || 1.6) - dt * pace;
     if (b.cleaveCd <= 0 && dist < 245 && anim.windupUntil <= nowS) {
-      b.cleaveCd = 3.0;
-      startEnemyAttackAnim(anim, nowS, 0.36, 0.26, 0.18);
-      const cAng = Math.atan2(dy, dx);
-      setTimeout(() => {
-        if (!road || !g || g.ended || b.hp <= 0 || b.jumpingHidden) return;
-        for (const off of [-0.55, 0, 0.55]) {
-          addSlashBurst(b.x + Math.cos(cAng + off) * 34, b.y - 18 + Math.sin(cAng + off) * 34, cAng + off, 98, 'boss_maul', 0.28);
-        }
-        spawnMaterialParticles(b.x + Math.cos(cAng) * 44, b.y - 10 + Math.sin(cAng) * 44, 'resin', 12, { speed: 92 });
-        if (Math.hypot(g.x - b.x, g.y - b.y) < 142) heroDamage(0.18, b);
-      }, 350);
+      b.cleaveCd = 2.8;
+      startEnemyAttackAnim(anim, nowS, 0.35, 0.26, 0.18);
+      b.pendingCleaveT = 0.35;
+      b.pendingCleaveAng = Math.atan2(dy, dx);
     }
 
-    // 2. Параболический прыжок «Плюх пузом и молотом» -> кратер + одышка на колене с паром на 2,0 с!
+    // 2. Параболический прыжок «Плюх пузом и молотом» (в Фазе II — Двойной Прыжок подряд!)
     b.bellyCd -= dt * pace;
     if (b.bellyCd <= 0) {
-      b.bellyCd = 8.2;
-      const tx = g.x, ty = g.y;
-      b.jumpingHidden = true;
-      road.airDrops.push({
-        atlas: 'atlas_boss_fat', drawH: 242, spin: 0, arcH: 175,
-        sx: b.x, sy: b.y, tx, ty, r: 138, t: 1.15, maxT: 1.15, pct: 0.26, shatterMat: 'orc', foe: b,
-        onLand: () => {
-          b.x = tx; b.y = ty; b.jumpingHidden = false; b.restT = 2.0;
-          spawnMaterialParticles(tx, ty - 12, 'orc', 18, { speed: 115 });
-          road.hazards.push({ kind: 'crater_scar', x: tx, y: ty, r: 138, t: 1.6 });
-          addSlashBurst(tx, ty - 12, 0, 108, 'boss_maul', 0.28);
-          addSlashBurst(tx, ty - 12, Math.PI, 108, 'boss_maul', 0.28);
-          if (typeof sfx === 'function') sfx('ukhnebBoom');
-        }
-      });
+      b.bellyCd = phase2 ? 7.6 : 8.2;
+      b.chainJumpsLeft = phase2 ? 1 : 0;
+      launchFatBellyJump(b, false);
       return;
     }
 
-    // 3. Бросок орка-десантника навесом (через 16-кадровый atlas_orc!)
+    // 3. Бросок орка-десантника навесом
     b.throwCd -= dt * pace;
     if (b.throwCd <= 0) {
-      b.throwCd = 5.4;
+      b.throwCd = 5.2;
       startEnemyAttackAnim(anim, nowS, 0.40, 0.22, 0.14);
-      road.airDrops.push({
-        atlas: 'atlas_orc', drawH: 98, spin: 4.8, arcH: 135,
-        sx: b.x, sy: b.y - 24, tx: g.x, ty: g.y, r: 68, t: 0.95, maxT: 0.95, pct: 0.16, spawnKind: 'orc', shatterMat: 'orc', foe: b
-      });
+      const count = phase2 ? 2 : 1;
+      for (let k = 0; k < count; k++) {
+        const kind = (k === 1) ? 'thrower' : 'orc';
+        road.airDrops.push({
+          atlas: kind === 'thrower' ? 'atlas_thrower' : 'atlas_orc', drawH: 98, spin: 4.8, arcH: 135,
+          sx: b.x, sy: b.y - 24,
+          tx: g.x + (k === 1 ? (Math.random() - 0.5) * 140 : 0),
+          ty: g.y + (k === 1 ? (Math.random() - 0.5) * 140 : 0),
+          r: 68, t: 0.92 + k * 0.16, maxT: 0.92 + k * 0.16, flatDmg: 124, spawnKind: kind, shatterMat: 'orc', foe: b
+        });
+      }
     }
 
     // 4. «Толстый, бей!» — залп огненных смоляных булыжников с десантных лодок
     b.barrageCd -= dt * pace;
     if (b.barrageCd <= 0) {
-      b.barrageCd = phase2 ? 6.8 : 8.8;
+      b.barrageCd = phase2 ? 6.4 : 8.2;
       startEnemyAttackAnim(anim, nowS, 0.34, 0.20, 0.12);
-      const cnt = phase2 ? 8 : 6;
+      const cnt = phase2 ? 11 : 7;
       for (let k = 0; k < cnt; k++) {
         road.airDrops.push({
-          sprite: 'proj_boulder', drawH: 40, spin: 5.4, arcH: 152, flaming: true,
-          sx: g.x + (Math.random() - 0.5) * 320, sy: Math.max(440, g.y - 420),
-          tx: g.x + (Math.random() - 0.5) * 360, ty: g.y + (Math.random() - 0.5) * 360,
-          r: 46, t: 0.95 + k * 0.14, maxT: 1.2, pct: 0.11, shatterMat: 'stone', foe: b
+          sprite: 'proj_boulder', drawH: 42, spin: 5.4, arcH: 152, flaming: true,
+          sx: g.x + (Math.random() - 0.5) * 340, sy: Math.max(440, g.y - 420),
+          tx: g.x + (Math.random() - 0.5) * 370, ty: g.y + (Math.random() - 0.5) * 370,
+          r: 48, t: 0.92 + k * 0.12, maxT: 1.2, flatDmg: 108, shatterMat: 'stone', foe: b
         });
       }
     }
@@ -4900,24 +6088,24 @@
           continue;
         }
         if (Math.hypot(hz.x - g.x, (hz.y + 10) - g.y) < 20) {
-          heroDamage(0.09, hz.foe);
+          heroFlatDamage(74, hz.foe);
           spawnMaterialParticles(hz.x, hz.y, 'resin', 6);
-          road.hazards.push({ kind: 'puddle', x: g.x, y: g.y, r: 42, t: 3.6, tick: 0.55 });
+          road.hazards.push({ kind: 'puddle', x: g.x, y: g.y, r: 42, t: 3.6, tick: 0.55, foe: hz.foe });
           road.hazards.splice(i, 1);
           continue;
         }
         if (hz.dist >= hz.maxDist) {
           spawnMaterialParticles(hz.x, hz.y, 'resin', 5);
-          road.hazards.push({ kind: 'puddle', x: hz.x, y: hz.y + 8, r: 44, t: 4.0, tick: 0.55 });
+          road.hazards.push({ kind: 'puddle', x: hz.x, y: hz.y + 8, r: 44, t: 4.0, tick: 0.55, foe: hz.foe });
           road.hazards.splice(i, 1);
         }
       } else if (hz.kind === 'puddle') {
         hz.t -= dt; hz.tick -= dt;
         if (hz.tick <= 0) {
           if (hz.ignited) {
-            // ТРИЗ #22 «Багровый пал»: выжигает врагов внутри воспламенённой лужи каждые 0,42 с!
+            // ТРИЗ #22 «Багровый пал»: выжигает врагов внутри воспламенённой лужи каждые 0,42 с (на шкале skillMainValue)!
             hz.tick = 0.42;
-            const burnDmg = Math.round(85 * (g.damage || 1));
+            const burnDmg = 56;
             for (const foe of g.enemies) {
               if (foe && foe.hp > 0 && Math.hypot(foe.x - hz.x, foe.y - hz.y) < hz.r + (foe.r || 12)) {
                 if (typeof hurt === 'function') hurt(foe, Math.round(burnDmg * (foe.road4VulnMult || 1.0)), 'dragon');
@@ -4925,7 +6113,7 @@
             }
           } else {
             hz.tick = 0.65;
-            if (Math.hypot(g.x - hz.x, g.y - hz.y) < hz.r) heroDamage(0.035, null);
+            if (Math.hypot(g.x - hz.x, g.y - hz.y) < hz.r) heroFlatDamage(28, hz.foe || null);
           }
         }
         if (hz.t <= 0) road.hazards.splice(i, 1);
@@ -4964,7 +6152,7 @@
         if (hz.windup <= 0) {
           const x2 = hz.x1 + hz.ux * hz.len, y2 = hz.y1 + hz.uy * hz.len;
           if (distSeg(g.x, g.y, hz.x1, hz.y1, x2, y2) < hz.w * 0.5 + 10) {
-            heroDamage(0.12, hz.foe);
+            heroFlatDamage(hz.flatDmg || 118, hz.foe);
           }
           for (let d = 40; d <= hz.len; d += 72) {
             spawnMaterialParticles(hz.x1 + hz.ux * d, hz.y1 + hz.uy * d, hz.mat || 'stone', 3, { speed: 55, life: 0.32 });
@@ -4985,7 +6173,7 @@
         } else {
           hz.age = (hz.age || 0) + dt;
           hz.t -= dt;
-          if (distSeg(g.x, g.y, hz.x1, hz.y1, hz.x2, hz.y2) < hz.w * 0.5 + 8) heroDamage(0.08, hz.foe);
+          if (distSeg(g.x, g.y, hz.x1, hz.y1, hz.x2, hz.y2) < hz.w * 0.5 + 8) heroFlatDamage(94, hz.foe);
           if (hz.t <= 0) road.hazards.splice(i, 1);
         }
       } else if (hz.kind === 'fall_shadow') {
@@ -4997,7 +6185,7 @@
               foe.stun = 1.5;
             }
           }
-          if (hz.hurtsHero && distSeg(g.x, g.y, hz.x1, hz.y1, hz.x2, hz.y2) < hz.w * 0.5 + 10) heroDamage(0.13, null);
+          if (hz.hurtsHero && distSeg(g.x, g.y, hz.x1, hz.y1, hz.x2, hz.y2) < hz.w * 0.5 + 10) heroFlatDamage(105, null);
           spawnMaterialParticles((hz.x1 + hz.x2) * 0.5, (hz.y1 + hz.y2) * 0.5, 'wood', 10);
           if (typeof sfx === 'function') sfx('ukhnebBoom');
           road.hazards.splice(i, 1);
@@ -5007,9 +6195,9 @@
           hz.windup -= dt;
           if (hz.windup <= 0) hz.active = true;
         } else {
-          hz.dist += 365 * dt;
+          hz.dist += 375 * dt;
           const fx = hz.x1 + hz.ux * hz.dist, fy = hz.y1 + hz.uy * hz.dist;
-          if (Math.hypot(fx - g.x, fy - g.y) < 38) heroDamage(0.09, null);
+          if (Math.hypot(fx - g.x, fy - g.y) < 38) heroFlatDamage(88, null);
           if (hz.dist >= hz.len) {
             if (hz.hitObj && hz.hitObj.kind === 'column') {
               spawnMaterialParticles(fx, fy - 12, 'stone', 12);
@@ -5025,7 +6213,7 @@
           road.hazards.splice(i, 1); continue;
         }
         if (Math.hypot(hz.x - g.x, hz.y - g.y) < 18) {
-          heroDamage(0.11, hz.foe);
+          heroFlatDamage(90, hz.foe);
           spawnMaterialParticles(hz.x, hz.y - 10, 'stone', 4);
           road.hazards.splice(i, 1);
         }
@@ -5039,7 +6227,9 @@
       const ad = road.airDrops[i];
       ad.t -= dt;
       if (ad.t <= 0) {
-        if (Math.hypot(g.x - ad.tx, g.y - ad.ty) < ad.r + 8) heroDamage(ad.pct || 0.11, ad.foe);
+        if (Math.hypot(g.x - ad.tx, g.y - ad.ty) < ad.r + 8) {
+          heroFlatDamage(ad.flatDmg || Math.round((ad.pct || 0.12) * 760), ad.foe);
+        }
         // ТРИЗ #22 («Обратить вред в пользу»): падающие булыжники Камнемётов и Здоровяков давят и оглушают вражескую толпу в радиусе удара!
         if (ad.sprite === 'proj_boulder') {
           for (const foe of g.enemies) {
@@ -5100,6 +6290,12 @@
         padding: 1px 3px !important;
         font-size: 10px !important;
       }
+      #shopList > p,
+      #shopList .shop-bought,
+      #shopList .shop4-bought {
+        color: #24332c !important;
+        font-weight: 700;
+      }
     `;
     document.head.appendChild(st);
   }
@@ -5125,34 +6321,70 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'ch4BossHud';
-      bar.style.cssText = 'position:fixed;top:47px;left:50%;transform:translateX(-50%);width:min(310px,54vw);z-index:40;pointer-events:none;font-family:Rubik,system-ui,sans-serif;';
+      bar.style.cssText = 'position:fixed;top:47px;left:50%;transform:translateX(-50%);width:min(338px,62vw);z-index:40;pointer-events:none;font-family:Rubik,system-ui,sans-serif;';
       document.body.appendChild(bar);
     }
+    const narrowHud = (typeof window === 'object' && window.innerWidth < 720);
+    bar.style.top = narrowHud ? '86px' : '47px';
+    bar.style.width = narrowHud ? 'min(346px, 91vw)' : 'min(348px, 56vw)';
     const b = road.actBoss;
     if (b && b.hp > 0) {
       const pct = Math.max(0, Math.min(100, (b.hp / b.max) * 100));
-      const statusTag = (b.road4ActBoss === 2 && b.stunT > 0) ? ' · СБИТА (УРОН ×2!)'
-        : (b.road4ActBoss === 3 && b.restT > 0) ? ' · ОДЫШКА!'
-        : (b.road4ActBoss === 3 && b.hungryT > 0) ? ' · ЯРОСТЬ «ГОЛОДНЫЙ»!'
+      const aliveNodes = (b.road4ActBoss === 1 && b.phase2Awoken && Array.isArray(g?.enemies))
+        ? g.enemies.filter(n => n && n.hp > 0 && n.road4Kind === 'boss_root_node').length
+        : 0;
+      const statusTag = (b.road4ActBoss === 1 && aliveNodes > 0) ? ` · ПАНЦИРЬ -55% (УЗЛЫ: ${aliveNodes})`
+        : (b.road4ActBoss === 1 && b.phase2Awoken) ? ' · ПАНЦИРЬ РАСКОЛОТ (+35%!)'
+        : (b.road4ActBoss === 2 && b.stunT > 0) ? ' · СБИТА (УРОН ×2,4!)'
+        : (b.road4ActBoss === 2) ? ' · КАМЕННАЯ ЧЕШУЯ -50%'
+        : (b.road4ActBoss === 3 && b.restT > 0) ? ' · ОДЫШКА (+45%!)'
+        : (b.road4ActBoss === 3 && b.fedArmorT > 0) ? ' · СЫТАЯ БРОНЯ -35%'
+        : (b.road4ActBoss === 3 && b.hungryT > 0) ? ' · ГОЛОДНЫЙ (+30%!)'
         : (b.phase2Awoken) ? ' · ФАЗА II' : '';
-      const barGrad = b.phase2Awoken ? 'linear-gradient(90deg,#c93442,#ffb35c)' : 'linear-gradient(90deg,#b84c3b,#ff8566)';
+      const shielded = (b.road4ActBoss === 1 && aliveNodes > 0) || (b.road4ActBoss === 2 && !(b.stunT > 0)) || (b.road4ActBoss === 3 && b.fedArmorT > 0);
+      const barGrad = shielded
+        ? 'linear-gradient(90deg,#647b86,#b8d2dc)'
+        : (b.phase2Awoken ? 'linear-gradient(90deg,#c93442,#ffb35c)' : 'linear-gradient(90deg,#b84c3b,#ff8566)');
+      const tacticHint = (b.road4ActBoss === 1 && aliveNodes > 0) ? 'Разбей 3 светящихся Узла Панциря вокруг босса!'
+        : (b.road4ActBoss === 1 && b.breathWindup > 0) ? 'Багровый Выдох — прячься в светлую тень за стволом!'
+        : (b.road4ActBoss === 2 && !(b.stunT > 0)) ? 'Встань за колонну или разбей витрину рядом с Горгульей!'
+        : (b.road4ActBoss === 3 && b.eatingTarget) ? 'Толкни плечом кипящий котёл раньше Толстого!'
+        : '';
       bar.style.display = 'block';
       bar.innerHTML = `
-        <div style="background:rgba(20,12,15,0.88);border:1.5px solid ${b.phase2Awoken ? '#ffb866' : '#d5ad5a'};border-radius:9px;padding:4px 9px;box-shadow:0 4px 14px rgba(0,0,0,0.5);">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#fff3ce;margin-bottom:3px;">
-            <span>${b.name}${statusTag}</span>
+        <div style="background:rgba(20,12,15,0.90);border:1.5px solid ${shielded ? '#9cc4d0' : (b.phase2Awoken ? '#ffb866' : '#d5ad5a')};border-radius:9px;padding:4px 9px;box-shadow:0 4px 14px rgba(0,0,0,0.5);">
+          <div style="display:flex;justify-content:space-between;gap:6px;font-size:10.5px;font-weight:700;color:#fff3ce;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            <span style="overflow:hidden;text-overflow:ellipsis;">${b.name}${statusTag}</span>
             <span>${Math.ceil(b.hp).toLocaleString('ru-RU')} HP</span>
           </div>
           <div style="height:7px;background:#2a151a;border-radius:4px;overflow:hidden;">
             <div style="height:100%;width:${pct}%;background:${barGrad};"></div>
           </div>
+          ${tacticHint ? `<div style="font-size:9.5px;color:#ffe08a;margin-top:3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${tacticHint}</div>` : ''}
         </div>
       `;
     } else {
       bar.style.display = 'none';
     }
 
-    // ТРИЗ Свёртывание — невесомая вертикальная «Нить Дороги» (8 px у правого края: Лес -> Двор -> Берег + точка Миши)
+    // Плашка «Закалки Дороги» слева ниже баффов (на мобильном при активном боссе опускается ниже полоски босса!)
+    let tBadge = document.getElementById('ch4TemperBadge');
+    if (!tBadge) {
+      tBadge = document.createElement('div');
+      tBadge.id = 'ch4TemperBadge';
+      tBadge.style.cssText = 'position:fixed;left:8px;top:106px;z-index:35;pointer-events:none;font-family:Rubik,system-ui,sans-serif;';
+      document.body.appendChild(tBadge);
+    }
+    tBadge.style.top = (narrowHud && b && b.hp > 0) ? '146px' : '106px';
+    const tRank = road.temperRank || 0;
+    if (tRank > 0) {
+      tBadge.style.display = 'block';
+      tBadge.innerHTML = `<span style="display:inline-block;background:rgba(20,32,37,0.88);border:1px solid #d5ad5a;color:#ffe7a8;font-size:10px;font-weight:700;padding:2px 7px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.4);">🔥 Закалка ${tRank} · +${tRank * 11}% урон · +${tRank * 48} HP</span>`;
+    } else {
+      tBadge.style.display = 'none';
+    }
+
+    // ТРИЗ Свёртывание — невесомая вертикальная «Нить Дороги» (8 px у правого края: Лес -> Дом -> Берег + точка Миши)
     let thread = document.getElementById('ch4RoadThread');
     if (!thread) {
       thread = document.createElement('div');
@@ -5160,7 +6392,7 @@
       thread.style.cssText = 'position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:38;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:Rubik,system-ui,sans-serif;';
       thread.innerHTML = `
         <span style="font-size:9px;font-weight:700;color:#ffe7a8;text-shadow:0 1px 3px #000;">▲</span>
-        <div style="position:relative;width:8px;height:132px;border-radius:6px;border:1.5px solid rgba(213,173,90,0.82);overflow:visible;background:linear-gradient(180deg,#597571 0%,#dfd1b4 10%,#dfd1b4 34%,#ece2de 35%,#ece2de 66%,#844650 67%,#5f3940 100%);box-shadow:0 2px 8px rgba(0,0,0,0.55);">
+        <div style="position:relative;width:8px;height:132px;border-radius:6px;border:1.5px solid rgba(213,173,90,0.82);overflow:visible;background:linear-gradient(180deg,#597571 0%,#dfd1b4 10%,#dfd1b4 34%,#d8e6ec 35%,#d8e6ec 66%,#844650 67%,#5f3940 100%);box-shadow:0 2px 8px rgba(0,0,0,0.55);">
           <i style="position:absolute;left:-2px;right:-2px;top:34%;height:2px;background:#fff4d2;"></i>
           <i style="position:absolute;left:-2px;right:-2px;top:66%;height:2px;background:#fff4d2;"></i>
           <i id="ch4ThreadHero" style="position:absolute;left:50%;top:92%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#8cdae2;border:2px solid #102229;box-shadow:0 0 6px #8cdae2;"></i>
@@ -5174,15 +6406,26 @@
     const dotEl = document.getElementById('ch4ThreadHero');
     if (dotEl) dotEl.style.top = heroPct.toFixed(1) + '%';
     const landEl = document.getElementById('ch4ThreadLand');
-    if (landEl) landEl.textContent = g.y > 4100 ? 'ЛЕС' : (g.y > 2420 ? 'ДВОР' : 'БЕРЕГ');
+    if (landEl) landEl.textContent = g.y > 4100 ? 'ЛЕС' : (g.y > 2420 ? 'ДОМ' : 'БЕРЕГ');
 
     ensureQuickNavWidget();
   }
 
+  function closeAllCh4Modals() {
+    if (road) road.giftModalOpen = false;
+    const gBox = document.getElementById('ch4GiftOverlay');
+    if (gBox) gBox.style.display = 'none';
+    const sBox = document.getElementById('ch4SupplyOverlay');
+    if (sBox) sBox.style.display = 'none';
+  }
+
   function hideRoadHud() {
     if (document.body && document.body.dataset.ch4 === '1') document.body.dataset.ch4 = '0';
+    closeAllCh4Modals();
     const bar = document.getElementById('ch4BossHud');
     if (bar) bar.style.display = 'none';
+    const tBadge = document.getElementById('ch4TemperBadge');
+    if (tBadge) tBadge.style.display = 'none';
     const thread = document.getElementById('ch4RoadThread');
     if (thread) thread.style.display = 'none';
     const nav = document.getElementById('ch4QuickNav');
@@ -5194,21 +6437,24 @@
     if (!nav) {
       nav = document.createElement('div');
       nav.id = 'ch4QuickNav';
-      nav.style.cssText = 'position:fixed;right:10px;bottom:14px;z-index:55;font-family:Rubik,system-ui,sans-serif;';
+      // Слева внизу, чтобы правый нижний угол был полностью открыт для кнопки экстренного исцеления за рекламу (#battleOffers / #hudHeal)!
+      nav.style.cssText = 'position:fixed;left:10px;bottom:14px;z-index:55;font-family:Rubik,system-ui,sans-serif;';
       nav.innerHTML = `
-        <div id="ch4NavMenu" style="display:none;position:absolute;right:0;bottom:38px;max-height:78vh;overflow-y:auto;background:rgba(19,30,35,0.96);border:1.5px solid #d5ad5a;border-radius:12px;padding:8px;width:236px;box-shadow:0 10px 28px rgba(0,0,0,0.65);">
+        <div id="ch4NavMenu" style="display:none;position:absolute;left:0;bottom:38px;max-height:80vh;overflow-y:auto;background:rgba(19,30,35,0.96);border:1.5px solid #d5ad5a;border-radius:12px;padding:8px;width:248px;box-shadow:0 10px 28px rgba(0,0,0,0.65);">
           <div style="font-size:10px;color:#8cdae2;font-weight:700;text-transform:uppercase;margin-bottom:6px;">Сцены и ориентиры Дороги</div>
           <div style="display:flex;flex-direction:column;gap:4px;">
-            <button data-jump="start" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">1. Лес 0:25 (Коряжники и Жалоплюи)</button>
+            <button data-jump="hardcore1" style="background:#3f1b20;color:#ffe0c2;border:1px solid #d96b52;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">🔥 Честный старт 1-й попытки (0:00)</button>
+            <button data-jump="start" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">1. Лес 0:15 (Коряжники и Коконы)</button>
             <button data-jump="monolith" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">2. Монолит и Тайник Леса со Стражем</button>
             <button data-jump="dog" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">3. Поляна Волчицы (спасение пса)</button>
             <button data-jump="seal1" style="background:#253942;color:#9ef2fa;border:1px solid #578d99;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">3б. Камень Рубежа у Арки (вызов за 2 с)</button>
-            <button data-jump="boss1" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 1: Хозяин леса (6:00)</button>
+            <button data-jump="boss1" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 1: Хозяин леса (3:00)</button>
             <button data-jump="bridge" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">4. Стеклянный мост и Волчья стая</button>
-            <button data-jump="fountain" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">5. Площадь Фонтана (Статуи и Горгулята)</button>
-            <button data-jump="boss2" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 2: Горгулья (12:00)</button>
-            <button data-jump="boats" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">6. Прибой, Орки, Камнемёты и Котлы</button>
-            <button data-jump="boss3" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 3: Толстый (18:00)</button>
+            <button data-jump="fountain" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">5. Стеклянный дом (Атриум и Витрины)</button>
+            <button data-jump="boss2" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 2: Горгулья (6:00)</button>
+            <button data-jump="boats" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">6. Берег орков (Бочки и Котлы)</button>
+            <button data-jump="boss3" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 3: Толстый (9:00)</button>
+            <button data-jump="supply" style="background:#463519;color:#ffe7a8;border:1px solid #d5ad5a;border-radius:6px;padding:5px 8px;font-size:11px;text-align:center;cursor:pointer;font-weight:700;">🎁 Полевой Схрон Рода (тест рекламы)</button>
             <button data-jump="combo" style="background:#1c3d46;color:#9ef2fa;border:1px solid #8cdae2;border-radius:6px;padding:5px 8px;font-size:11px;text-align:center;cursor:pointer;font-weight:700;">⚡ Комбо-билд Гл. 4 (Клинок+Отпор+Транс+Стая)</button>
             <button data-jump="lvlup" style="background:#2a453b;color:#ffe7a8;border:1px solid #d5ad5a;border-radius:6px;padding:5px 8px;font-size:11px;text-align:center;cursor:pointer;font-weight:700;">+ Взять уровень умения / Полное HP</button>
           </div>
@@ -5234,9 +6480,39 @@
 
   function jumpRoad4(tag) {
     if (!road || !g) return;
+    closeAllCh4Modals();
+    if (tag === 'hardcore1') {
+      writeRoadTemper({ xp: 0, runs: 0, boss1: 0, boss2: 0 });
+      road = createWorldState();
+      road._run = g;
+      g._temperAppliedRank = 0;
+      g.greatsword = 0; g.mirrorblast = 0; g.tranceLevel = 0;
+      g.claw = 0; g.bear = 0; g.dragon = 0; g.ward = 0; g.ukhneb = 0;
+      g.powerLevel = 0; g.tough = 0;
+      if (Array.isArray(g.buffs)) {
+        g.buffs = g.buffs.filter(b => b && b.key !== 'ch4-temper');
+      }
+      g.modsCache = null;
+      g.maxhp = 595; g.hp = 595;
+      g.x = 1800; g.y = 6120;
+      g.enemies.length = 0;
+      spawnMultiSideWaveBurst('forest', 13, true);
+      if (typeof follow === 'function') follow();
+      if (typeof announce === 'function') {
+        announce('Чистая 1-я попытка (Закалка 0, Слово I, 595 HP) — проверь хардкор Багрового леса!', { seconds: 4.0, priority: 10, now: true });
+      }
+      return;
+    }
     if (tag === 'lvlup') {
       g.hp = g.maxhp;
       if (Array.isArray(g.gems)) g.gems.push({ x: g.x, y: g.y, v: 650, largeXp: true });
+      return;
+    }
+    if (tag === 'supply') {
+      const pos = { x: g.x + 58, y: g.y - 44 };
+      settleEntity(pos, 18);
+      road.supplyDrop = { x: pos.x, y: pos.y, opened: false };
+      showFieldSupplyModal();
       return;
     }
     if (tag === 'combo') {
@@ -5248,12 +6524,13 @@
       ch4SkillState.tranceCharge = 9.0;
       ensureWolfAllies(true, true);
       road.gifts.wolves = true;
+      road.packPincerCd = 0.25;
       g.hp = g.maxhp;
       const landNow = g.y > 4100 ? 'forest' : (g.y > 2420 ? 'court' : 'shore');
       if (!road.actBoss && g.enemies.length < 10) spawnMultiSideWaveBurst(landNow, 14, true);
       if (typeof sfx === 'function') sfx('level');
       if (typeof announce === 'function') {
-        announce('Арсенал Гл. 4 активен: Клинок Дороги IV + Отпор Слова IV + Боевой транс III + Волчья стая!', { seconds: 4.0, priority: 10, now: true });
+        announce('Арсенал Гл. 4 активен: Клинок Дороги IV + Отпор Слова IV + Боевой транс III + Клещи Стаи!', { seconds: 4.0, priority: 10, now: true });
       }
       return;
     }
@@ -5272,55 +6549,56 @@
     setCameraZoom(1.0);
 
     if (tag === 'start') {
-      road.stage = 0; road.clock = 24; g.x = 1800; g.y = 6060;
+      road.stage = 0; road.clock = 15; g.x = 1800; g.y = 6060;
       road.gates[0].state = 'closed'; road.gates[1].state = 'closed';
       spawnMultiSideWaveBurst('forest', 14, true);
-      if (typeof announce === 'function') announce('Багровый лес · Коряжники и Багровые Жалоплюи на главной Дороге!', { seconds: 3.2, priority: 10, now: true });
+      if (typeof announce === 'function') announce('Багровый лес · Коряжники, Жалоплюи и взрывные янтарные коконы!', { seconds: 3.2, priority: 10, now: true });
     } else if (tag === 'monolith') {
-      road.stage = 0; road.clock = 55; g.x = 840; g.y = 5430;
+      road.stage = 0; road.clock = 35; g.x = 840; g.y = 5430;
       spawnMultiSideWaveBurst('forest', 10, true);
       if (typeof announce === 'function') announce('Древний монолит в корнях и Тайник Леса со Стражем!', { seconds: 3.2, priority: 10, now: true });
     } else if (tag === 'dog') {
-      road.stage = 0; road.clock = 75; g.x = 1800; g.y = 5765;
+      road.stage = 0; road.clock = 42; g.x = 1800; g.y = 5765;
       road.dogEvent.rescued = false; road.dogEvent.progress = 0;
       road.dogEvent.wolfX = 1732; road.dogEvent.wolfY = 5668; road.dogEvent.wolfHowlCd = 0.20;
       road.allies.length = 0;
       if (typeof announce === 'function') announce('Поляна Волчицы · Белая волчица охраняет Чёрного пса и зовёт на помощь!', { seconds: 3.2, priority: 10, now: true });
     } else if (tag === 'seal1') {
-      road.stage = 0; road.clock = 210; g.x = 1800; g.y = 4635;
+      road.stage = 0; road.clock = 120; g.x = 1800; g.y = 4635;
       road.gates[0].state = 'closed'; road.gates[1].state = 'closed';
       ensureWolfAllies(false, true);
       if (typeof announce === 'function') announce('Камень Рубежа перед Белой аркой · Встань на плиту на 2 с, чтобы вызвать Хозяина леса!', { seconds: 3.6, priority: 10, now: true });
     } else if (tag === 'boss1') {
-      road.stage = 0; road.clock = 360; g.x = 1800; g.y = 4920;
+      road.stage = 0; road.clock = 180; g.x = 1800; g.y = 4920;
+      ensureWolfAllies(false, true);
       launchActBoss(1);
     } else if (tag === 'bridge') {
-      road.stage = 1; road.clock = 362; road.clockPaused = true;
+      road.stage = 1; road.clock = 182; road.clockPaused = true;
       road.gates[0].state = 'open'; road.gates[1].state = 'closed';
       g.x = 1800; g.y = 4340;
       ensureWolfAllies(true, true);
-      if (typeof announce === 'function') announce('Стеклянный мост · Волчья стая бежит по флангам на север во Двор!', { seconds: 3.2, priority: 10, now: true });
+      if (typeof announce === 'function') announce('Стеклянный мост · Волчья стая бежит по флангам в Стеклянный дом!', { seconds: 3.2, priority: 10, now: true });
     } else if (tag === 'fountain') {
-      road.stage = 1; road.clock = 520; road.gates[0].state = 'sealed';
+      road.stage = 1; road.clock = 248; road.gates[0].state = 'sealed';
       road.eventsDone.ball = false;
-      g.x = 1800; g.y = 3350;
+      g.x = 1800; g.y = 3340;
       ensureWolfAllies(false, true);
       spawnMultiSideWaveBurst('court', 12, true);
-      if (typeof announce === 'function') announce('Площадь Сухого Фонтана · Мраморные Истуканы и крылатые Горгулята!', { seconds: 3.2, priority: 10, now: true });
+      if (typeof announce === 'function') announce('Хрустальный атриум Стеклянного дома · Витрины, Истуканы и Горгулята!', { seconds: 3.2, priority: 10, now: true });
     } else if (tag === 'boss2') {
-      road.stage = 1; road.clock = 720; road.gates[0].state = 'sealed';
+      road.stage = 1; road.clock = 360; road.gates[0].state = 'sealed';
       g.x = 1800; g.y = 2900;
       ensureWolfAllies(false, true);
       launchActBoss(2);
     } else if (tag === 'boats') {
-      road.stage = 2; road.clock = 940;
+      road.stage = 2; road.clock = 445;
       road.gates[0].state = 'sealed'; road.gates[1].state = 'sealed';
       g.x = 1800; g.y = 1260;
       ensureWolfAllies(false, true);
       spawnMultiSideWaveBurst('shore', 18, true);
-      if (typeof announce === 'function') announce('Берег орков · Дубинщики, Камнемёты и кипящие котлы станов!', { seconds: 3.2, priority: 10, now: true });
+      if (typeof announce === 'function') announce('Берег орков · Дубинщики, Камнемёты, пороховые бочки и кипящие котлы!', { seconds: 3.2, priority: 10, now: true });
     } else if (tag === 'boss3') {
-      road.stage = 2; road.clock = 1080;
+      road.stage = 2; road.clock = 540;
       road.gates[0].state = 'sealed'; road.gates[1].state = 'sealed';
       g.x = 1800; g.y = 1300;
       ensureWolfAllies(false, true);
@@ -5331,15 +6609,68 @@
     if (typeof follow === 'function') follow();
   }
 
+  // Начисление «Закалки Дороги» после завершения забега и наглядная карточка прогрессии на экране Поражения / Итогов!
+  function settleRoadTemperOnRunEnd(run) {
+    if (!run || run.chapterId !== CH_ID || run._temperSettled) return;
+    run._temperSettled = true;
+    const cur = readRoadTemper();
+    const prevRank = temperRankOf(cur.xp);
+    const survivedSec = Math.round(road?.clock || run.t || 0);
+    const kills = run.kills || 0;
+    const gainXp = 44 + Math.min(56, Math.round(survivedSec * 0.18) + Math.round(kills * 0.12));
+    cur.xp = Math.round(cur.xp + gainXp);
+    cur.runs = (cur.runs || 0) + 1;
+    writeRoadTemper(cur);
+    const nextRank = temperRankOf(cur.xp);
+    run._temperBannerInfo = { prevRank, nextRank, gainXp, totalXp: cur.xp };
+  }
+
+  function injectResultTemperBanner() {
+    const summaryEl = document.querySelector('.defeat-summary, .victory-summary');
+    const scrollEl = document.querySelector('.result-scroll');
+    if (!summaryEl && !scrollEl) return;
+    if (document.getElementById('ch4ResultTemperBanner')) return;
+
+    const activeRun = road?._run;
+    if (activeRun && activeRun.chapterId && activeRun.chapterId !== CH_ID) return;
+    if (activeRun && activeRun.chapterId === CH_ID && !activeRun._temperSettled) {
+      settleRoadTemperOnRunEnd(activeRun);
+    }
+    const info = activeRun?._temperBannerInfo || null;
+    const cur = readRoadTemper();
+    const rank = info ? info.nextRank : temperRankOf(cur.xp);
+    if (rank <= 0 && !info) return;
+
+    const nextThr = TEMPER_THRESHOLDS[Math.min(TEMPER_THRESHOLDS.length - 1, rank + 1)] || cur.xp;
+    const rankedUp = info && info.nextRank > info.prevRank;
+    const div = document.createElement('div');
+    div.id = 'ch4ResultTemperBanner';
+    div.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:12px;background:linear-gradient(180deg,#253835,#182624);border:2px solid #d5ad5a;color:#fff3ce;font-family:Rubik,system-ui,sans-serif;text-align:left;box-shadow:0 4px 12px rgba(0,0,0,0.28);';
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;color:#ffe08a;">
+        <span>🔥 Закалка Дороги: ${rankedUp ? `Ступень ${info.prevRank} → ${rank}!` : `Ступень ${rank}`}</span>
+        <span style="font-size:10.5px;color:#8cdae2;">${info ? `+${info.gainXp} опыта пути (${cur.xp}/${nextThr})` : `${cur.xp}/${nextThr}`}</span>
+      </div>
+      <div style="font-size:11.5px;color:#eef6f4;margin-top:4px;line-height:1.34;">
+        В следующей попытке Главы 4 Миша получает: <b>+${rank * 11}% к урону</b>, <b>+${rank * 48} HP</b> и <b>-${rank * 4}% входящего урона</b>${rank >= 2 ? ' + <b>1 переброс умений</b>' : ''}.
+      </div>
+      <div style="font-size:10.5px;color:#ecc477;margin-top:4px;line-height:1.28;">
+        💡 Совет: удвой добычу кнопкой ×2 и прокачай «Наследие Рода» (или открой «Набор главы 4» в Лавке), чтобы пробить босса!
+      </div>
+    `;
+    if (summaryEl) summaryEl.after(div);
+    else if (scrollEl) scrollEl.prepend(div);
+  }
+
   // 13. АДАПТЕР КАРТЫ ДЛЯ MedvedevMapRuntime И ИНТЕГРАЦИЯ
   const geometry = {
     width: W_WIDTH,
     height: W_HEIGHT,
     layout: { width: W_WIDTH, height: W_HEIGHT, cell: 40, spawn: { x: 1800, y: 6120 } },
     sites: [
-      { name: 'Багровый лес (0:00–6:00)', x: 1800, y: 5550, text: 'Коряжники, Багровые Жалоплюи, спасение Чёрного пса и Хозяин леса.' },
-      { name: 'Стеклянный двор (6:00–12:00)', x: 1800, y: 3260, text: 'Мраморные Истуканы, Горгулята, 6 ротонд, Каменный Гость и Горгулья.' },
-      { name: 'Берег орков (12:00–18:00)', x: 1800, y: 1350, text: 'Орки-дубинщики, Камнемёты, кипящие котлы, Здоровяк и вожак Толстый.' }
+      { name: 'Багровый лес (0:00–3:00)', x: 1800, y: 5550, text: 'Коряжники, Багровые Жалоплюи, янтарные коконы, спасение Чёрного пса и Хозяин леса.' },
+      { name: 'Стеклянный дом (3:00–6:00)', x: 1800, y: 3260, text: 'Хрустальный атриум, зеркальные витрины, Мраморные Истуканы, Горгулята, Каменный Гость и Горгулья.' },
+      { name: 'Берег орков (6:00–9:00)', x: 1800, y: 1350, text: 'Орки-дубинщики, Камнемёты, пороховые бочки, кипящие котлы, Здоровяк и вожак Толстый.' }
     ],
     clear: (x, y, r) => walkClear(x, y, r),
     heroClear: (x, y, r) => walkClear(x, y, r),
@@ -5355,7 +6686,7 @@
       const chill = (ent._chillUntil && typeof g === 'object' && g && g.t < ent._chillUntil) ? 0.65 : 1.0;
       return slideMove(ent, (dx / d) * Math.min(stepLen * chill, d), (dy / d) * Math.min(stepLen * chill, d), ent.r || 12);
     },
-    zone: (x, y) => y > 4400 ? 'Багровый лес' : (y > 4000 ? 'Стеклянный мост' : (y > 2500 ? 'Стеклянный двор' : (y > 2380 ? 'Парадная лестница' : 'Берег орков'))),
+    zone: (x, y) => y > 4400 ? 'Багровый лес' : (y > 4000 ? 'Стеклянный мост' : (y > 2500 ? 'Стеклянный дом' : (y > 2380 ? 'Парадная лестница' : 'Берег орков'))),
     ground: drawGround,
     ambient: drawAmbient,
     scene: drawScene,
@@ -5403,15 +6734,20 @@
       run.x = 1800; run.y = 6120;
       road._prevHeroPos = { x: 1800, y: 6120 };
       resetCh4SkillState(run);
+      applyTemperToRun(run);
     },
     restore: (run) => {
       road = createWorldState();
       road._run = run;
       road._prevHeroPos = { x: run.x, y: run.y };
       resetCh4SkillState(run);
+      applyTemperToRun(run);
     },
     capture: () => {},
-    detach: () => { hideRoadHud(); },
+    detach: () => {
+      if (typeof g === 'object' && g && g.chapterId === CH_ID) settleRoadTemperOnRunEnd(g);
+      hideRoadHud();
+    },
     ownsEnemy: (e) => !!(e && e.road4Custom),
     controlImmune: (e) => !!(e && e.road4ActBoss),
     frozen: () => !!(road && road.giftModalOpen),
@@ -5446,17 +6782,17 @@
           requires: 'estate-3',
           intro: I18N_OVERRIDES['common.chapter.moscow-4.intro'],
           goal: I18N_OVERRIDES['common.chapter.moscow-4.goal'],
-          finalAt: 1080,
+          finalAt: 540,
           spawn: { x: 1800, y: 6120 },
-          final: { type: 3, ai: 'brute', sprite: 'heavy', scale: 1.5, name: 'Толстый', hp: 240000, speed: 90, x: 1800, y: 1180 },
-          reward: 600,
+          final: { type: 3, ai: 'brute', sprite: 'heavy', scale: 1.5, name: 'Толстый', hp: 230000, speed: 96, x: 1800, y: 1180 },
+          reward: 640,
           firstReward: 500,
           fragmentBudget: 7,
           maxTrophies: 100,
           chest: [
-            { at: 360, gold: 350, crystals: 2 },
-            { at: 720, gold: 500, crystals: 3 },
-            { at: 960, gold: 650, crystals: 4 }
+            { at: 180, gold: 350, crystals: 2 },
+            { at: 360, gold: 500, crystals: 3 },
+            { at: 480, gold: 650, crystals: 4 }
           ],
           victory: I18N_OVERRIDES['common.chapter.moscow-4.victory']
         });
@@ -5469,6 +6805,13 @@
         if (e && e.road4Kind) { drawRoad4Enemy(e); return true; }
         return origDraw(e);
       };
+      if (typeof window.MedvedevFoes3.kind === 'function') {
+        const origKind = window.MedvedevFoes3.kind.bind(window.MedvedevFoes3);
+        window.MedvedevFoes3.kind = function (e) {
+          if (e && e.road4Kind) return 'r4_' + e.road4Kind;
+          return origKind(e);
+        };
+      }
       window.MedvedevFoes3._ch4Patched = true;
     }
 
@@ -5493,13 +6836,10 @@
         removeItem: k => localStorage.removeItem(k)
       });
       const p = store.profile;
-      if (p && Array.isArray(p.campaign?.cleared) && p.campaign.cleared.includes('estate-3')) {
+      const migratedV19 = localStorage.getItem('medvedev-ch4-hardcore-v19d') === '1';
+
+      if (migratedV19 && p && Array.isArray(p.campaign?.cleared) && p.campaign.cleared.includes('estate-3')) {
         let dirty = false;
-        if (window.CH4_PREVIEW_PAGE && p.energy && typeof p.energy === 'object' && (p.energy.value || 0) < 30) {
-          p.energy.value = 90;
-          p.energy.at = Date.now();
-          dirty = true;
-        }
         if (Array.isArray(p.loadout?.relics) && p.loadout.relics.includes('castle_map')) {
           p.loadout.relics = p.loadout.relics.filter(r => r !== 'castle_map');
           dirty = true;
@@ -5508,22 +6848,25 @@
         return;
       }
 
-      p.campaign = p.campaign || { unlocked: [], cleared: [], records: {} };
+      // Честный стартовый профиль после прохождения Глав 1–3 (сохраняем все ключи схемы v6 в legacy/loadout/shop, чтобы валидатор M(t) принял профиль без ошибок!)
+      p.onboardingDone = true;
+      p.campaign = Object.assign({}, p.campaign || {}, {
+        unlocked: ['estate-1', 'estate-2', 'estate-3', 'moscow-4'],
+        cleared: ['estate-1', 'estate-2', 'estate-3'],
+        records: Object.assign({ 'estate-1': 300, 'estate-2': 300, 'estate-3': 300 }, p.campaign?.records || {})
+      });
       if (p.energy && typeof p.energy === 'object') {
-        p.energy.value = Math.max(p.energy.value || 0, 90);
+        p.energy.value = 30;
         p.energy.at = Date.now();
       }
-      p.campaign.unlocked = ['estate-1', 'estate-2', 'estate-3', 'moscow-4'];
-      p.campaign.cleared = ['estate-1', 'estate-2', 'estate-3'];
-      p.campaign.records = Object.assign({ 'estate-1': 362, 'estate-2': 385, 'estate-3': 410 }, p.campaign.records || {});
       p.runs = Math.max(p.runs || 0, 5);
       p.wins = Math.max(p.wins || 0, 3);
-      p.best = Math.max(p.best || 0, 410);
-      p.gold = Math.max(p.gold || 0, 950);
+      p.best = Math.max(p.best || 0, 300);
+      p.gold = 180;
       p.freeRevive = false;
       p.legacyScheme = 2;
       p.legacy = Object.assign({}, p.legacy || {}, {
-        health: 3, might: 3, recovery: 2, stride: 1, reach: 1
+        health: 1, might: 1, stride: 1, reach: 1, recovery: 0, guard: 0
       });
       p.relics = Object.assign({}, p.relics || {}, {
         kuzya_brew: { level: 1 },
@@ -5533,19 +6876,32 @@
         spec: 'bolt',
         relics: ['kuzya_brew', 'anomaly_gun']
       });
-      p.soul = Array.isArray(p.soul) && p.soul.includes('chandi') ? p.soul : ['chandi'];
+      if (p.shop && typeof p.shop === 'object') {
+        p.shop.piggy = Object.assign({}, p.shop.piggy || {}, { gold: 1250, opened: false });
+      }
+      p.soul = [];
       p.levelHints = { battle: true, clan: true };
       p.awards = Object.assign({}, p.awards || {}, {
         'story:prologue': { entryVersion: 1 },
         'story:ch2': { seen: true },
         'story:ch3': { seen: true },
-        'chapter-first:estate-1': { runId: 'seed-e1' },
-        'chapter-first:estate-2': { runId: 'seed-e2' },
-        'chapter-first:estate-3': { runId: 'seed-e3' }
+        'chapter-first:estate-1': { migrated: true },
+        'chapter-first:estate-2': { migrated: true },
+        'chapter-first:estate-3': { migrated: true }
       });
-      store.commit(p);
-      localStorage.removeItem('medvedev-run-v1');
-      localStorage.removeItem('medvedev-result-v1');
+      // Выставляем честный Уровень Рода 4 после прохождения Глав 1–3 и разблокируем все 5 нижних вкладок (включая «Род» / «Наследие Рода»!):
+      const clanXp = 240;
+      const clanLv = (typeof window.MedvedevClan?.levelAt === 'function') ? window.MedvedevClan.levelAt(clanXp) : 4;
+      p.clan = { version: 1, xp: clanXp, level: Math.max(3, clanLv), pending: [] };
+      delete p.featureUnlocks;
+      const ok = store.commit(p);
+      if (ok) {
+        localStorage.setItem('medvedev-ch4-hardcore-v19d', '1');
+        localStorage.removeItem('medvedev-run-v1');
+        localStorage.removeItem('medvedev-result-v1');
+      } else {
+        console.warn('Chapter 4 profile commit returned false:', store.error);
+      }
     } catch (err) {
       console.warn('Chapter 4 profile seed warning:', err);
     }
@@ -5557,7 +6913,16 @@
     bootstrapIntegration();
     window.addEventListener('hashchange', updateRoadHud);
     setInterval(() => {
-      if (typeof state !== 'undefined' && state !== 'play') hideRoadHud();
-    }, 300);
+      const summaryEl = document.querySelector('.defeat-summary, .victory-summary');
+      if (summaryEl) {
+        if (road?._run && road._run.chapterId === CH_ID && !road._run._temperSettled) {
+          settleRoadTemperOnRunEnd(road._run);
+        }
+        hideRoadHud();
+        injectResultTemperBanner();
+      } else if (typeof state !== 'undefined' && state !== 'play') {
+        hideRoadHud();
+      }
+    }, 250);
   });
 })();
