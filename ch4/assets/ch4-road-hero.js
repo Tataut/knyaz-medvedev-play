@@ -100,18 +100,29 @@
     'story.speaker.lamsdorf': 'Слово',
     'story.ch4.1': 'Белая арка сомкнулась за спиной. Впереди три земли Дороги героя — Багровый лес, Стеклянный дом и Берег орков.',
     'story.ch4.2': 'С первого наскока тут не пройти. Прорвёмся с волками, разобьём хрусталь Стеклянного дома, а у орков опрокинем котлы.',
+    'estate.effect.recoveryStory': '+{amount}/с в сюжете гл. 1–4',
+    'estate.effect.recoveryStoryGain': '+{amount}/с в сюжете гл. 1–4',
     'result.cause.foe.r4_snag': 'Коряжник',
     'result.cause.foe.r4_spitter': 'Багровый Жалоплюй',
+    'result.cause.foe.r4_elite_stump': 'Старый Пень',
     'result.cause.foe.r4_idol': 'Мраморный Истукан',
     'result.cause.foe.r4_chick': 'Каменный Горгулёнок',
+    'result.cause.foe.r4_elite_guest': 'Каменный Гость',
+    'result.cause.foe.r4_mirror_phantom': 'Зеркальный Двойник',
     'result.cause.foe.r4_orc': 'Орк-дубинщик',
     'result.cause.foe.r4_thrower': 'Орк-камнемёт',
+    'result.cause.foe.r4_elite_glutton': 'Орк-здоровяк',
+    'result.cause.foe.r4_boss_root_node': 'Узел Янтарного Сердца',
+    'result.cause.foe.r4_boss_forest': 'Хозяин леса',
+    'result.cause.foe.r4_boss_gargoyle': 'Каменная Горгулья',
+    'result.cause.foe.r4_boss_fat': 'Вожак Толстый',
     'result.cause.enemy.r4_snag': 'Коряжник',
     'result.cause.enemy.r4_spitter': 'Багровый Жалоплюй',
     'result.cause.enemy.r4_elite_stump': 'Старый Пень',
     'result.cause.enemy.r4_idol': 'Мраморный Истукан',
     'result.cause.enemy.r4_chick': 'Каменный Горгулёнок',
     'result.cause.enemy.r4_elite_guest': 'Каменный Гость',
+    'result.cause.enemy.r4_mirror_phantom': 'Зеркальный Двойник',
     'result.cause.enemy.r4_orc': 'Орк-дубинщик',
     'result.cause.enemy.r4_thrower': 'Орк-камнемёт',
     'result.cause.enemy.r4_elite_glutton': 'Орк-здоровяк',
@@ -191,8 +202,8 @@
         return formatOverride(I18N_OVERRIDES[key], params);
       }
       const res = origT(key, params);
-      if (typeof res === 'string' && res.includes('гл. 1–3')) {
-        return res.replaceAll('гл. 1–3', 'гл. 1–4');
+      if (typeof res === 'string' && /гл\.[\s\u00a0]*1[–-]3/.test(res)) {
+        return res.replace(/гл\.[\s\u00a0]*1[–-]3/g, 'гл. 1–4');
       }
       return res;
     };
@@ -1924,6 +1935,105 @@
     ctx.restore();
   }
 
+  // АРТ-ДИРЕКТОР (AIM3 КАНОН): тонка прицельная янтарная нить жала скорпиона с приоритетом толпы и обрезкой вокруг фигуры Миши!
+  function getScorpionStingerOrigin(e) {
+    const flip = e._r4Anim ? !!e._r4Anim.flip : (typeof g === 'object' && g ? g.x < e.x : false);
+    return {
+      x: e.x + (flip ? -3 : 3),
+      y: e.y - 44
+    };
+  }
+
+  function drawScorpionAimFilaments(ctx, animT) {
+    if (!g || !Array.isArray(g.enemies)) return;
+    const shooters = [];
+    for (const e of g.enemies) {
+      if (!e || e.hp <= 0 || e.road4Kind !== 'spitter' || !e.pendingSpit || (e.stun > 0)) continue;
+      const ps = e.pendingSpit;
+      const dHero = Math.hypot(e.x - g.x, e.y - g.y);
+      if (dHero > 780) continue;
+      shooters.push({ e, ps, score: ps.t * 240 + dHero * 0.34 });
+    }
+    if (!shooters.length) return;
+    // Приоритет читаемости в толпе: яркими рисуем только 2 самых близких к выстрелу угрозы, остальные мягко приглушаем и укорачиваем!
+    shooters.sort((a, b) => a.score - b.score);
+
+    const hx = g.x, hy = g.y;
+    for (let rank = 0; rank < shooters.length; rank++) {
+      const { e, ps } = shooters[rank];
+      const maxT = ps.maxT || 0.52;
+      const prog = Math.max(0, Math.min(1, 1 - ps.t / maxT));
+      const isLockNow = ps.t <= 0.14;
+      const st = getScorpionStingerOrigin(e);
+
+      // Спокойная первая половина прицела (×0.62) и бюджет толпы при 5–12 скорпионах одновременно
+      const crowdAlpha = rank < 2 ? 1.0 : (rank < 4 ? 0.54 : 0.36);
+      const phaseAlpha = isLockNow ? 1.0 : (0.52 + 0.48 * Math.min(1, prog / 0.78));
+      const alpha = crowdAlpha * phaseAlpha;
+      const widthScale = rank < 2 ? 1.0 : (rank < 4 ? 0.82 : 0.68);
+      const angles = ps.twin ? [ps.baseA - 0.115, ps.baseA + 0.115] : [ps.baseA];
+
+      ctx.save();
+      // Обрезка по рамке корпуса Миши (AIM3 aimHeroBox: ни один пиксель прицельной нити не ложится поверх героя!)
+      ctx.beginPath();
+      ctx.rect(hx - 4000, hy - 4000, 8000, 8000);
+      ctx.rect(hx - 14, hy - 34, 28, 50);
+      ctx.clip('evenodd');
+
+      for (const ang of angles) {
+        const reach = rank >= 4 ? Math.min(118, ps.len * 0.42) : ps.len;
+        if (reach < 18) continue;
+        ctx.save();
+        ctx.translate(st.x, st.y);
+        ctx.rotate(ang);
+        ctx.lineCap = 'round';
+
+        const fadeStart = Math.max(0.15, Math.min(0.86, (reach - 18) / reach));
+        const underGrad = ctx.createLinearGradient(6, 0, reach, 0);
+        underGrad.addColorStop(0, `rgba(24, 9, 13, ${(0.56 * alpha).toFixed(3)})`);
+        underGrad.addColorStop(fadeStart, `rgba(24, 9, 13, ${(0.46 * alpha).toFixed(3)})`);
+        underGrad.addColorStop(1, 'rgba(24, 9, 13, 0)');
+        ctx.strokeStyle = underGrad;
+        ctx.lineWidth = (isLockNow ? 4.6 : 3.6) * widthScale;
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(reach, 0);
+        ctx.stroke();
+
+        const coreGrad = ctx.createLinearGradient(6, 0, reach, 0);
+        if (isLockNow) {
+          coreGrad.addColorStop(0, `rgba(255, 246, 214, ${(0.96 * alpha).toFixed(3)})`);
+          coreGrad.addColorStop(fadeStart, `rgba(255, 196, 118, ${(0.88 * alpha).toFixed(3)})`);
+          coreGrad.addColorStop(1, 'rgba(255, 152, 82, 0)');
+        } else {
+          coreGrad.addColorStop(0, `rgba(255, 174, 92, ${(0.88 * alpha).toFixed(3)})`);
+          coreGrad.addColorStop(fadeStart, `rgba(228, 76, 62, ${(0.72 * alpha).toFixed(3)})`);
+          coreGrad.addColorStop(1, 'rgba(210, 52, 58, 0)');
+        }
+        ctx.strokeStyle = coreGrad;
+        ctx.lineWidth = (isLockNow ? 2.6 : (1.65 + 0.55 * prog)) * widthScale;
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(reach, 0);
+        ctx.stroke();
+
+        // Тонкая янтарная капля-импульс у самого кончика жала (без тяжёлых дорожных шевронов!)
+        if (rank < 4) {
+          const pulseX = 10 + ((animT * 96 + e.x * 0.13) % 34);
+          ctx.fillStyle = isLockNow ? `rgba(255, 250, 224, ${0.95 * alpha})` : `rgba(255, 198, 118, ${0.78 * alpha})`;
+          ctx.beginPath();
+          ctx.moveTo(pulseX + 5, 0);
+          ctx.lineTo(pulseX - 2, -1.9 * widthScale);
+          ctx.lineTo(pulseX - 2, 1.9 * widthScale);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+
   function drawImpactFissureShadow(ctx, tx, ty, r, progress, withRockTeeth) {
     ctx.save();
     const gSh = ctx.createRadialGradient(tx, ty, 3, tx, ty, r);
@@ -2320,10 +2430,121 @@
       ctx.restore();
     }
 
-    // ПОЛОСА ПИКЕ ГОРГУЛЬИ (зубчатый мраморный шрам рассечения воздуха + шевроны >>>)
-    if (b && b.road4ActBoss === 2 && b.diveState === 'aim') {
-      const p = 1.0 - (b.diveTimer / 1.5);
-      drawJaggedScarTrack(ctx, b.x, b.y, b.ux, b.uy, 740, 190, p, t, { tipFlare: true });
+    // ЗЕРКАЛЬНЫЙ ЗАЛ — БОСС 2 КАМЕННАЯ ГОРГУЛЬЯ: живое зеркальное отражение в хрустальном полу + телеграфы всех 5 действий и Зеркальных Двойников!
+    if (b && b.road4ActBoss === 2 && b.hp > 0) {
+      // 1. Зеркальное отражение Горгульи в полированном мозаичном полу Зеркального зала!
+      const reflZ = b._curZ ?? 34;
+      const reflFrame = b._curFrame ?? 2;
+      const reflFlip = b._curFlip ?? false;
+      const reflAlpha = b.stunT > 0 ? 0.10 : Math.max(0.10, 0.22 - reflZ * 0.0012);
+      ctx.save();
+      const gRefl = ctx.createRadialGradient(b.x, b.y + 18, 8, b.x, b.y + 18, 74);
+      gRefl.addColorStop(0, 'rgba(140, 218, 226, 0.18)');
+      gRefl.addColorStop(1, 'rgba(140, 218, 226, 0)');
+      ctx.fillStyle = gRefl;
+      ctx.beginPath(); ctx.ellipse(b.x, b.y + 18, 72, 34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      drawAtlasFrame(ctx, 'atlas_boss_gargoyle', reflFrame, b.x, b.y + 20 + reflZ * 0.36, 224, {
+        flipX: reflFlip, sx: 0.94, sy: -0.46, shadow: false, alpha: reflAlpha, tintColor: '#8cdae2', tintAlpha: 0.38
+      });
+
+      // 2. Полоса Соколиного Пике
+      if (b.diveState === 'aim') {
+        const aimMax = b.aimMaxT || 1.38;
+        const p = Math.max(0, Math.min(1, 1.0 - (b.diveTimer / aimMax)));
+        drawJaggedScarTrack(ctx, b.x, b.y, b.ux, b.uy, 740, 184, p, t, { tipFlare: true });
+      }
+      // 3. Зона приземления «Каменный Прыжок» (растущий мраморный разлом + сходящаяся тень сверху)
+      else if (b.diveState === 'pounce_leap' && b.slamTx !== undefined) {
+        const p = Math.max(0, Math.min(1, 1.0 - (b.diveTimer / (b.pounceMaxT || 0.90))));
+        drawImpactFissureShadow(ctx, b.slamTx, b.slamTy, 114, p, true);
+        ctx.save();
+        ctx.strokeStyle = `rgba(140, 218, 226, ${0.28 + p * 0.45})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(b.slamTx, b.slamTy, 112 * (0.35 + 0.65 * p), 82 * (0.35 + 0.65 * p), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      // 4. «Хрустальный Резонанс Зала» (Фаза II: 3 призматических луча преломления, блокируемые целыми мраморными колоннами!)
+      else if (b.diveState === 'resonance_charge' || b.diveState === 'resonance_sweep') {
+        const isLive = b.diveState === 'resonance_sweep';
+        const baseA = b.resAngle || 0;
+        const chargeP = isLive ? 1.0 : Math.max(0, Math.min(1, 1 - (b.diveTimer / 1.10)));
+        for (let k = 0; k < 3; k++) {
+          const ba = baseA + (k * Math.PI * 2) / 3;
+          const bux = Math.cos(ba), buy = Math.sin(ba);
+          let beamLen = 470;
+          let hitCol = null;
+          if (b.rotunda && Array.isArray(b.rotunda.cols)) {
+            for (const col of b.rotunda.cols) {
+              if (col.broken) continue;
+              const rx = col.x - b.x, ry = col.y - b.y;
+              const along = rx * bux + ry * buy;
+              const perp = Math.abs(rx * (-buy) + ry * bux);
+              if (along > 24 && along < beamLen && perp < col.r + 14) {
+                beamLen = along;
+                hitCol = col;
+              }
+            }
+          }
+          ctx.save();
+          ctx.translate(b.x, b.y - 12);
+          ctx.rotate(ba);
+          ctx.lineCap = 'round';
+          if (!isLive) {
+            ctx.strokeStyle = `rgba(24, 18, 28, ${0.32 + chargeP * 0.25})`;
+            ctx.lineWidth = 10;
+            ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(beamLen, 0); ctx.stroke();
+            ctx.strokeStyle = chargeP > 0.75 ? 'rgba(255, 240, 206, 0.88)' : `rgba(140, 218, 226, ${0.35 + chargeP * 0.45})`;
+            ctx.lineWidth = 2.4 + chargeP * 2.2;
+            ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(beamLen, 0); ctx.stroke();
+          } else {
+            const bGrad = ctx.createLinearGradient(18, 0, beamLen, 0);
+            bGrad.addColorStop(0, 'rgba(255, 244, 216, 0.95)');
+            bGrad.addColorStop(0.35, 'rgba(140, 218, 226, 0.88)');
+            bGrad.addColorStop(0.85, 'rgba(224, 86, 104, 0.80)');
+            bGrad.addColorStop(1, 'rgba(224, 86, 104, 0.15)');
+            ctx.strokeStyle = 'rgba(24, 14, 24, 0.48)';
+            ctx.lineWidth = 22;
+            ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(beamLen, 0); ctx.stroke();
+            ctx.strokeStyle = bGrad;
+            ctx.lineWidth = 13;
+            ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(beamLen, 0); ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4.2;
+            ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(beamLen - 6, 0); ctx.stroke();
+          }
+          ctx.restore();
+          if (isLive && hitCol) {
+            addSlashBurst(hitCol.x - bux * 12, hitCol.y - 14 - buy * 12, ba + Math.PI * 0.5, 26, 'prism_hit', 0.10);
+          }
+        }
+      }
+    }
+
+    // Призматические дорожки «Зеркальных Двойников» Горгульи (узкие бирюзово-алые лучи — сразу отличаются от настоящего Пике!)
+    if (Array.isArray(g?.enemies)) {
+      for (const ph of g.enemies) {
+        if (!ph || ph.hp <= 0 || ph.road4Kind !== 'mirror_phantom' || ph.phState !== 'charge') continue;
+        const p = Math.max(0, Math.min(1, 1 - ph.phTimer / (ph.phMaxT || 1.32)));
+        ctx.save();
+        ctx.translate(ph.x, ph.y);
+        ctx.rotate(Math.atan2(ph.uy, ph.ux));
+        const reach = ph.phLen || 580;
+        ctx.fillStyle = `rgba(18, 28, 36, ${0.22 + p * 0.16})`;
+        ctx.fillRect(10, -17, reach, 34);
+        const pg = ctx.createLinearGradient(10, 0, reach * (0.28 + 0.72 * p), 0);
+        pg.addColorStop(0, `rgba(140, 218, 226, ${0.42 + p * 0.36})`);
+        pg.addColorStop(0.7, `rgba(224, 92, 112, ${0.34 + p * 0.36})`);
+        pg.addColorStop(1, 'rgba(224, 92, 112, 0)');
+        ctx.fillStyle = pg;
+        ctx.fillRect(10, -11, reach * (0.28 + 0.72 * p), 22);
+        ctx.strokeStyle = p > 0.76 ? 'rgba(255, 248, 224, 0.90)' : 'rgba(176, 242, 248, 0.68)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(reach * (0.35 + 0.65 * p), 0); ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Дорожки телеграфов стрелков, элит, корней, бурелома и стай горгулят
@@ -2351,24 +2572,28 @@
             ctx.fill();
           }
         } else {
-          const gPud = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.r);
-          gPud.addColorStop(0, 'rgba(176, 48, 64, 0.72)');
-          gPud.addColorStop(0.62, 'rgba(116, 36, 48, 0.52)');
-          gPud.addColorStop(1, 'rgba(64, 20, 28, 0)');
+          // Компактное полупрозрачное пятно янтарной смолы (без гигантских красных клякс на пол-экрана!)
+          const fade = Math.min(1, hz.t * 0.75);
+          ctx.save();
+          ctx.globalAlpha = fade;
+          const gPud = ctx.createRadialGradient(hz.x, hz.y, 3, hz.x, hz.y, hz.r);
+          gPud.addColorStop(0, 'rgba(218, 98, 44, 0.56)');
+          gPud.addColorStop(0.58, 'rgba(154, 44, 48, 0.38)');
+          gPud.addColorStop(1, 'rgba(72, 20, 26, 0)');
           ctx.fillStyle = gPud;
-          ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r, hz.r * 0.74, 0, 0, Math.PI * 2); ctx.fill();
-          // Пузырьки едкой багрово-янтарной смолы Жалоплюя
-          for (let bIdx = 0; bIdx < 3; bIdx++) {
-            const ph = (t * 2.2 + bIdx * 0.33 + hz.x * 0.01) % 1;
-            ctx.fillStyle = `rgba(255, 184, 110, ${(1 - ph) * 0.65})`;
+          ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r, hz.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 186, 106, 0.34)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r * 0.76, hz.r * 0.54, 0, 0, Math.PI * 2); ctx.stroke();
+          for (let bIdx = 0; bIdx < 2; bIdx++) {
+            const ph = (t * 2.0 + bIdx * 0.48 + hz.x * 0.01) % 1;
+            ctx.fillStyle = `rgba(255, 212, 134, ${(1 - ph) * 0.58})`;
             ctx.beginPath();
-            ctx.arc(hz.x + Math.cos(bIdx * 2.3) * hz.r * 0.42, hz.y + Math.sin(bIdx * 2.3) * hz.r * 0.3, 2 + ph * 3.5, 0, Math.PI * 2);
+            ctx.arc(hz.x + Math.cos(bIdx * 2.9) * hz.r * 0.36, hz.y + Math.sin(bIdx * 2.9) * hz.r * 0.24 - ph * 4, 1.6 + ph * 2.0, 0, Math.PI * 2);
             ctx.fill();
           }
+          ctx.restore();
         }
-      } else if (hz.kind === 'smear') {
-        const p = 1.0 - (hz.windup / hz.maxW);
-        drawJaggedScarTrack(ctx, hz.x1, hz.y1, hz.ux, hz.uy, hz.len, 28, p, t, { tipFlare: true });
       } else if (hz.kind === 'crack') {
         const p = 1.0 - (hz.windup / (hz.maxW || 0.82));
         drawJaggedScarTrack(ctx, hz.x1, hz.y1, hz.ux, hz.uy, hz.len, hz.w, p, t, { tipFlare: true });
@@ -2409,6 +2634,9 @@
       const p = 1.0 - Math.max(0, ad.t / ad.maxT);
       drawImpactFissureShadow(ctx, ad.tx, ad.ty, ad.r, p);
     }
+
+    // Прицельные янтарные нити скорпионов (с приоритетом толпы и обрезкой вокруг Миши)
+    drawScorpionAimFilaments(ctx, t);
 
     drawCh4SkillsGround(ctx);
   }
@@ -2456,6 +2684,16 @@
       ctx.restore();
     } else {
       ctx.drawImage(im, -drawW * 0.5, -drawH * anchorY, drawW, drawH);
+    }
+
+    if (opts?.tintColor) {
+      const tm = getTintMask(atlasName, opts.tintColor, atlasEliteMasks);
+      if (tm) {
+        ctx.save();
+        ctx.globalAlpha *= (opts.tintAlpha ?? 0.35);
+        ctx.drawImage(tm, sxCell, syCell, ATLAS_CELL, ATLAS_CELL, dx, dy, cellDrawSize, cellDrawSize);
+        ctx.restore();
+      }
     }
 
     if (opts?.whiteFlash > 0) {
@@ -2527,6 +2765,16 @@
     }
 
     ctx.drawImage(im, sxCell, syCell, ATLAS_CELL, ATLAS_CELL, dx, dy, cellDrawSize, cellDrawSize);
+
+    if (opts?.tintColor) {
+      const tm = getTintMask(atlasName, opts.tintColor, atlasEliteMasks);
+      if (tm) {
+        ctx.save();
+        ctx.globalAlpha *= (opts.tintAlpha ?? 0.35);
+        ctx.drawImage(tm, sxCell, syCell, ATLAS_CELL, ATLAS_CELL, dx, dy, cellDrawSize, cellDrawSize);
+        ctx.restore();
+      }
+    }
 
     if (opts?.whiteFlash > 0) {
       const wm = getTintMask(atlasName, '#ffffff', atlasWhiteMasks);
@@ -3107,41 +3355,72 @@
     for (const hz of road.hazards) {
       if (hz.kind === 'scorpion_bolt' && inView(hz.x, hz.y)) {
         list.push({
-          depth: hz.y + 20,
+          depth: hz.y + 32,
           draw: () => {
-            // Тень шипа на земле
-            ctx.save();
-            ctx.fillStyle = 'rgba(18, 12, 16, 0.30)';
-            ctx.beginPath(); ctx.ellipse(hz.x, hz.y + 12, 9, 4, Math.atan2(hz.vy, hz.vx), 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-            // Яркий двухцветный сужающийся шлейф за шипом Багрового Жалоплюя
-            if (hz.trail && hz.trail.length > 1) {
-              for (let k = 0; k < hz.trail.length - 1; k++) {
-                const p0 = hz.trail[k], p1 = hz.trail[k + 1];
-                const r = 1 - k / hz.trail.length;
-                ctx.save();
-                ctx.lineCap = 'round';
-                ctx.strokeStyle = k < 2 ? `rgba(255, 198, 122, ${0.85 * r})` : `rgba(210, 52, 63, ${0.72 * r})`;
-                ctx.lineWidth = Math.max(1.6, 8.5 * r);
-                ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-                ctx.restore();
-              }
-            }
             const ang = Math.atan2(hz.vy, hz.vx);
+            // Мягкая воздушная тень на земле ниже летящего жала (даёт ощущение высоты полёта z)
             ctx.save();
+            ctx.fillStyle = 'rgba(20, 12, 15, 0.26)';
+            ctx.beginPath();
+            ctx.ellipse(hz.x, hz.y + 22, 7.5, 2.4, ang, 0, Math.PI * 2);
+            ctx.fill();
+
             ctx.translate(hz.x, hz.y);
             ctx.rotate(ang);
-            ctx.fillStyle = '#1b0d11';
+
+            // Единый гладкий шёлковый янтарный росчерк-шлейф (без рваных «колбасок» из кружков!)
+            const wakeLen = Math.max(14, Math.min(54, hz.dist || 34));
+            const wGrad = ctx.createLinearGradient(3, 0, -wakeLen, 0);
+            wGrad.addColorStop(0, 'rgba(255, 228, 146, 0.90)');
+            wGrad.addColorStop(0.48, 'rgba(238, 108, 56, 0.50)');
+            wGrad.addColorStop(1, 'rgba(186, 40, 48, 0)');
+            ctx.fillStyle = wGrad;
             ctx.beginPath();
-            ctx.moveTo(16, 0); ctx.lineTo(-4, -6.5); ctx.lineTo(-12, 0); ctx.lineTo(-4, 6.5); ctx.closePath();
+            ctx.moveTo(3, -3.1);
+            ctx.quadraticCurveTo(-wakeLen * 0.42, -1.7, -wakeLen, 0);
+            ctx.quadraticCurveTo(-wakeLen * 0.42, 1.7, 3, 3.1);
+            ctx.closePath();
             ctx.fill();
-            ctx.fillStyle = '#e2464f';
+
+            // Изящное изогнутое хитиново-янтарное жало с обратными зубцами и горячим золотым остриём
+            ctx.fillStyle = '#230c10';
             ctx.beginPath();
-            ctx.moveTo(14, 0); ctx.lineTo(-3, -4.6); ctx.lineTo(-9, 0); ctx.lineTo(-3, 4.6); ctx.closePath();
+            ctx.moveTo(15.5, 0);
+            ctx.lineTo(3, -3.4);
+            ctx.lineTo(-6.5, -5.2);
+            ctx.lineTo(-4.2, -1.6);
+            ctx.lineTo(-10.5, 0);
+            ctx.lineTo(-4.2, 1.6);
+            ctx.lineTo(-6.5, 5.2);
+            ctx.lineTo(3, 3.4);
+            ctx.closePath();
             ctx.fill();
-            ctx.fillStyle = '#ffe3a8';
+
+            const bGrad = ctx.createLinearGradient(-8, 0, 14, 0);
+            bGrad.addColorStop(0, '#c8343c');
+            bGrad.addColorStop(0.52, '#ff8838');
+            bGrad.addColorStop(1, '#fff6d4');
+            ctx.fillStyle = bGrad;
             ctx.beginPath();
-            ctx.moveTo(12, 0); ctx.lineTo(1, -2.2); ctx.lineTo(-3, 0); ctx.lineTo(1, 2.2); ctx.closePath();
+            ctx.moveTo(14, 0);
+            ctx.lineTo(2.5, -2.2);
+            ctx.lineTo(-4.8, -3.5);
+            ctx.lineTo(-2.6, -1.0);
+            ctx.lineTo(-7.8, 0);
+            ctx.lineTo(-2.6, 1.0);
+            ctx.lineTo(-4.8, 3.5);
+            ctx.lineTo(2.5, 2.2);
+            ctx.closePath();
+            ctx.fill();
+
+            // Белый блик на раскалённом янтарном кончике жала
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(13.2, 0);
+            ctx.lineTo(4.2, -1.0);
+            ctx.lineTo(1.5, 0);
+            ctx.lineTo(4.2, 1.0);
+            ctx.closePath();
             ctx.fill();
             ctx.restore();
           }
@@ -3540,6 +3819,35 @@
 
   function onRoad4EnemyDeath(e) {
     if (!road || !e || !e.road4Kind) return false;
+    if (e.road4Kind === 'mirror_phantom') {
+      spawnMaterialParticles(e.x, e.y - 22, 'word', e.phantomExpired ? 7 : 15, { speed: 102 });
+      addSlashBurst(e.x, e.y - 22, 0, 52, 'prism_hit', 0.24);
+      addSlashBurst(e.x, e.y - 22, Math.PI * 0.5, 48, 'prism_cast', 0.22);
+      if (!e.phantomExpired) {
+        if (typeof sfx === 'function') sfx('arenaWall');
+        const realBoss = (road.actBoss && road.actBoss.road4ActBoss === 2 && road.actBoss.hp > 0) ? road.actBoss : null;
+        if (realBoss) {
+          const ra = Math.atan2((realBoss.y - 16) - (e.y - 18), realBoss.x - e.x);
+          road.hazards.push({
+            kind: 'reflected_bolt',
+            x: e.x,
+            y: e.y - 18,
+            vx: Math.cos(ra) * 720,
+            vy: Math.sin(ra) * 720,
+            dmg: 140,
+            trueDmg: 2400,
+            onlyTarget: true,
+            target: realBoss,
+            trail: [],
+            t: 1.6
+          });
+          if (typeof announce === 'function') {
+            announce('Зеркальный двойник вдребезги! Осколки летят в Горгулью (-2400 HP)!', { seconds: 2.5 });
+          }
+        }
+      }
+      return true;
+    }
     if (e.road4Kind === 'boss_root_node') {
       spawnMaterialParticles(e.x, e.y - 16, 'resin', 16, { speed: 92 });
       addSlashBurst(e.x, e.y - 18, 0, 56, 'word_steel', 0.26);
@@ -3703,45 +4011,210 @@
       });
     }
 
-    // --- БОСС 2: КАМЕННАЯ ГОРГУЛЬЯ (16 кадров + вихрь мраморной крошки под крыльями + ленты рассечения воздуха!) ---
+    // --- ЗЕРКАЛЬНЫЙ ДВОЙНИК ГОРГУЛЬИ (полупрозрачная хрустальная иллюзия без тёмной тени на полу + орбита осколков!) ---
+    if (e.road4Kind === 'mirror_phantom') {
+      const phFlip = e.ux !== undefined ? (e.ux < 0) : (heroX < e.x);
+      const isDash = e.phState === 'dash';
+      const phP = Math.max(0, Math.min(1, 1 - (e.phTimer || 0) / (e.phMaxT || 1.32)));
+      const phFrame = isDash ? 10 : (phP < 0.52 ? 8 : 9);
+      const phZ = isDash ? 20 : (36 + Math.sin(nowS * 8 + e.x) * 6 + phP * 8);
+      ctx.save();
+      const gPh = ctx.createRadialGradient(e.x, e.y + 4, 4, e.x, e.y + 4, 38);
+      gPh.addColorStop(0, 'rgba(156, 236, 248, 0.42)');
+      gPh.addColorStop(1, 'rgba(156, 236, 248, 0)');
+      ctx.fillStyle = gPh;
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + 4, 38, 17, 0, 0, Math.PI * 2); ctx.fill();
+      for (let k = 0; k < 4; k++) {
+        const oa = nowS * 4.6 + k * 1.57;
+        const ox = e.x + Math.cos(oa) * 34;
+        const oy = (e.y - phZ - 16) + Math.sin(oa) * 20;
+        ctx.fillStyle = (k % 2 === 0) ? 'rgba(255, 250, 224, 0.85)' : 'rgba(140, 218, 226, 0.82)';
+        ctx.beginPath();
+        ctx.moveTo(ox, oy - 5); ctx.lineTo(ox + 3.5, oy); ctx.lineTo(ox, oy + 5); ctx.lineTo(ox - 3.5, oy);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      if (isDash) {
+        const ang = Math.atan2(e.uy, e.ux);
+        drawCrescentSlash(ctx, e.x + e.ux * 22, e.y - 18 + e.uy * 22, ang, 58, 16, 'rgba(18,34,42,0.34)', '#8cdae2', '#ffffff', 0.88);
+      }
+      return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', phFrame, e.x, e.y + 10, 198, {
+        flipX: phFlip, z: phZ, shadow: false, alpha: 0.66,
+        tintColor: '#9cecf8', tintAlpha: 0.44,
+        eliteOutline: true, outlineColor: '#8cdae2',
+        whiteFlash: Math.max(flash, isDash ? 0.22 : 0.10)
+      });
+    }
+
+    // --- БОСС 2: КАМЕННАЯ ГОРГУЛЬЯ ЗЕРКАЛЬНОГО ЗАЛА (все 16 кадров + физика взмахов и крена + 5 зрелищных действий и FX!) ---
     if (e.road4Kind === 'boss_gargoyle') {
+      const phase2 = e.hp <= e.max * 0.58;
+
       if (e.stunT > 0) {
         const wob = Math.sin(nowS * 22) * 2.5;
-        const stunFrame = e.stunT > 2.6 ? 13 : 14;
-        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', stunFrame, e.x + wob, e.y + 10, 224, {
-          flipX: a.flip, z: 0, whiteFlash: Math.max(flash, 0.16), eliteOutline: true, outlineColor: '#8cdae2'
+        const stunFrame = e.stunT > 2.4 ? 14 : 13;
+        e._curFrame = stunFrame; e._curZ = 0; e._curFlip = a.flip;
+        if (Math.random() < 0.36) {
+          spawnMaterialParticles(e.x + (Math.random() - 0.5) * 34, e.y - 18, 'word', 1, { speed: 38, vz: 62, life: 0.28, size: 3.0 });
+        }
+        ctx.save();
+        const gCrack = ctx.createRadialGradient(e.x, e.y - 12, 6, e.x, e.y - 12, 68);
+        gCrack.addColorStop(0, 'rgba(140, 218, 226, 0.46)');
+        gCrack.addColorStop(0.6, 'rgba(255, 224, 142, 0.22)');
+        gCrack.addColorStop(1, 'rgba(140, 218, 226, 0)');
+        ctx.fillStyle = gCrack;
+        ctx.beginPath(); ctx.ellipse(e.x, e.y - 8, 66, 36, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', stunFrame, e.x + wob, e.y + 10, 226, {
+          flipX: a.flip, z: 0, whiteFlash: Math.max(flash, 0.18), eliteOutline: true, outlineColor: '#8cdae2'
         });
       }
-      // Вихрь мраморной пыли и осколков на полу под бьющими крыльями Горгульи!
+
       ctx.save();
-      for (let k = 0; k < 10; k++) {
-        const ga = -nowS * 3.4 + k * 0.63;
-        const gr = 38 + (k % 3) * 18;
-        ctx.fillStyle = (k % 2 === 0) ? 'rgba(245, 238, 240, 0.55)' : 'rgba(158, 146, 152, 0.48)';
+      const ringCount = phase2 ? 14 : 10;
+      for (let k = 0; k < ringCount; k++) {
+        const ga = -nowS * (phase2 ? 4.4 : 3.4) + k * ((Math.PI * 2) / ringCount);
+        const gr = 36 + (k % 3) * 19;
+        ctx.fillStyle = (phase2 && k % 3 === 0)
+          ? 'rgba(140, 218, 226, 0.68)'
+          : ((k % 2 === 0) ? 'rgba(245, 238, 240, 0.56)' : 'rgba(158, 146, 152, 0.46)');
         ctx.beginPath();
-        ctx.ellipse(e.x + Math.cos(ga) * gr, e.y + 4 + Math.sin(ga) * gr * 0.42, 6, 2.2, ga, 0, Math.PI * 2);
+        ctx.ellipse(e.x + Math.cos(ga) * gr, e.y + 4 + Math.sin(ga) * gr * 0.42, 6.2, 2.3, ga, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
+      const drawPhase2WingCrystals = (curZ) => {
+        if (!phase2) return;
+        ctx.save();
+        for (let cIdx = 0; cIdx < 5; cIdx++) {
+          const ca = nowS * 3.8 + cIdx * 1.256;
+          const cx = e.x + Math.cos(ca) * 68;
+          const cy = (e.y - curZ - 26) + Math.sin(ca) * 28;
+          ctx.fillStyle = (cIdx % 2 === 0) ? 'rgba(156, 238, 248, 0.85)' : 'rgba(255, 226, 156, 0.82)';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 6); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx, cy + 6); ctx.lineTo(cx - 4, cy);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      };
+
       if (e.diveState === 'aim') {
-        const p = 1 - (e.diveTimer / 1.5);
-        const coilFrame = p < 0.5 ? 8 : 9;
-        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', coilFrame, e.x, e.y + 10, 238, {
-          flipX: e.ux < 0, z: 42 + p * 12, whiteFlash: flash, stoneRim: true
+        const p = Math.max(0, Math.min(1, 1 - (e.diveTimer / (e.aimMaxT || 1.38))));
+        const coilFrame = p < 0.52 ? 8 : 9;
+        const curZ = 42 + p * 16;
+        const flip = e.ux < 0;
+        e._curFrame = coilFrame; e._curZ = curZ; e._curFlip = flip;
+        ctx.save();
+        ctx.strokeStyle = `rgba(235, 244, 248, ${0.28 + p * 0.42})`;
+        ctx.lineWidth = 2;
+        for (let sIdx = 0; sIdx < 5; sIdx++) {
+          const sa = nowS * 5 + sIdx * 1.25;
+          const rOut = 74 * (1 - ((nowS * 2.2 + sIdx * 0.2) % 1) * 0.65);
+          ctx.beginPath();
+          ctx.moveTo(e.x + Math.cos(sa) * rOut, (e.y - curZ - 20) + Math.sin(sa) * rOut * 0.6);
+          ctx.lineTo(e.x + Math.cos(sa) * (rOut * 0.45), (e.y - curZ - 20) + Math.sin(sa) * (rOut * 0.28));
+          ctx.stroke();
+        }
+        ctx.restore();
+        drawPhase2WingCrystals(curZ);
+        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', coilFrame, e.x, e.y + 10, 240, {
+          flipX: flip, z: curZ, whiteFlash: flash, stoneRim: true,
+          eliteOutline: p > 0.78, outlineColor: '#ff8268'
         });
       }
+
       if (e.diveState === 'dive') {
         const ang = Math.atan2(e.uy, e.ux);
-        drawCrescentSlash(ctx, e.x + e.ux * 28, e.y - 20 + e.uy * 28, ang, 78, 20, 'rgba(24,18,22,0.42)', '#e2dad6', '#ffffff', 0.86);
-        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', 10, e.x, e.y + 10, 246, {
-          flipX: e.ux < 0, z: 18, whiteFlash: flash, stoneRim: true
+        const flip = e.ux < 0;
+        const curZ = 18;
+        e._curFrame = 10; e._curZ = curZ; e._curFlip = flip;
+        const px = -e.uy, py = e.ux;
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const sgn of [-1, 1]) {
+          const wx = e.x + px * sgn * 44, wy = (e.y - curZ - 24) + py * sgn * 32;
+          const wGrad = ctx.createLinearGradient(wx, wy, wx - e.ux * 95, wy - e.uy * 95);
+          wGrad.addColorStop(0, 'rgba(255, 255, 255, 0.82)');
+          wGrad.addColorStop(0.5, 'rgba(140, 218, 226, 0.48)');
+          wGrad.addColorStop(1, 'rgba(140, 218, 226, 0)');
+          ctx.strokeStyle = wGrad;
+          ctx.lineWidth = 5.5;
+          ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx - e.ux * 95, wy - e.uy * 95); ctx.stroke();
+        }
+        ctx.restore();
+        drawCrescentSlash(ctx, e.x + e.ux * 32, e.y - 20 + e.uy * 32, ang, 84, 22, 'rgba(24,18,22,0.44)', '#8cdae2', '#ffffff', 0.90);
+        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', 10, e.x, e.y + 10, 248, {
+          flipX: flip, z: curZ, whiteFlash: flash, stoneRim: true
         });
       }
-      const flapFrame = (a.windupUntil > nowS) ? 8 : (a.strikeUntil > nowS ? 10 : (2 + (Math.floor(nowS * 11.5) % 6)));
-      const hoverZ = 32 + Math.sin(nowS * 4.8) * 8;
+
+      if (e.diveState === 'flare') {
+        const flip = heroX < e.x;
+        const curZ = 24;
+        e._curFrame = 11; e._curZ = curZ; e._curFlip = flip;
+        drawPhase2WingCrystals(curZ);
+        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', 11, e.x, e.y + 10, 244, {
+          flipX: flip, z: curZ, sx: 1.05, sy: 0.96, whiteFlash: flash, stoneRim: true
+        });
+      }
+
+      if (e.diveState === 'pounce_leap') {
+        const p = Math.max(0, Math.min(1, 1 - (e.diveTimer / (e.pounceMaxT || 0.90))));
+        const arcZ = 34 + Math.sin(p * Math.PI) * 78;
+        const lFrame = p < 0.38 ? 1 : (p < 0.82 ? 10 : 11);
+        const flip = (e.slamTx ?? heroX) < e.x;
+        e._curFrame = lFrame; e._curZ = arcZ; e._curFlip = flip;
+        drawPhase2WingCrystals(arcZ);
+        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', lFrame, e.x, e.y + 10, 242, {
+          flipX: flip, z: arcZ, whiteFlash: flash, stoneRim: true
+        });
+      }
+      if (e.diveState === 'pounce_perch') {
+        const flip = heroX < e.x;
+        e._curFrame = 13; e._curZ = 2; e._curFlip = flip;
+        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', 13, e.x, e.y + 10, 232, {
+          flipX: flip, z: 2, sx: 1.04, sy: 0.96, whiteFlash: flash,
+          eliteOutline: true, outlineColor: '#ffd98e'
+        });
+      }
+
+      if (e.diveState === 'mirror_cast' || e.diveState === 'resonance_charge' || e.diveState === 'resonance_sweep') {
+        const flip = heroX < e.x;
+        const curZ = 46 + Math.sin(nowS * 9) * 4;
+        const rFrame = (e.diveState === 'resonance_sweep' && Math.floor(nowS * 10) % 2 === 0) ? 9 : 12;
+        e._curFrame = rFrame; e._curZ = curZ; e._curFlip = flip;
+        ctx.save();
+        const gRes = ctx.createRadialGradient(e.x, e.y - curZ - 24, 8, e.x, e.y - curZ - 24, 88);
+        gRes.addColorStop(0, 'rgba(156, 238, 248, 0.45)');
+        gRes.addColorStop(0.6, 'rgba(224, 96, 118, 0.22)');
+        gRes.addColorStop(1, 'rgba(156, 238, 248, 0)');
+        ctx.fillStyle = gRes;
+        ctx.beginPath(); ctx.arc(e.x, e.y - curZ - 24, 88, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        drawPhase2WingCrystals(curZ);
+        return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', rFrame, e.x, e.y + 10, 244, {
+          flipX: flip, z: curZ, whiteFlash: Math.max(flash, 0.12),
+          eliteOutline: true, outlineColor: '#8cdae2'
+        });
+      }
+
+      const cycle8 = Math.floor(nowS * (e.diveState === 'swoop' ? 15 : 11.5)) % 8;
+      const flapFrame = (a.windupUntil > nowS) ? 8 : (a.strikeUntil > nowS ? 11 : cycle8);
+      const wingLiftTable = [-3, 10, 7, 3, -2, 6, 3, 0];
+      const hoverZ = (e.diveState === 'swoop' ? 40 : 34) + (wingLiftTable[cycle8] || 0);
+      const bankRot = Math.max(-0.15, Math.min(0.15, (e._vx || 0) * 0.0008));
+      const flip = e.diveState === 'swoop' ? ((e._vx || 0) < 0) : (heroX < e.x);
+      e._curFrame = flapFrame; e._curZ = hoverZ; e._curFlip = flip;
+
+      if (cycle8 === 1 && e._lastGustCycle !== Math.floor(nowS * 11.5)) {
+        e._lastGustCycle = Math.floor(nowS * 11.5);
+        addSlashBurst(e.x - 36, e.y - hoverZ - 8, Math.PI * 0.75, 30, 'foe_stone', 0.16);
+        addSlashBurst(e.x + 36, e.y - hoverZ - 8, Math.PI * 0.25, 30, 'foe_stone', 0.16);
+      }
+      drawPhase2WingCrystals(hoverZ);
       return drawAtlasFrame(ctx, 'atlas_boss_gargoyle', flapFrame, e.x, e.y + 10, 238, {
-        flipX: heroX < e.x, z: hoverZ, whiteFlash: flash, stoneRim: true
+        flipX: flip, z: hoverZ, rot: flip ? -bankRot : bankRot, whiteFlash: flash, stoneRim: true
       });
     }
 
@@ -3882,18 +4355,32 @@
       ctx.restore();
     }
 
-    // Заряд янтарно-багрового жала у «Багрового Жалоплюя» на пике замаха (кадры 8 и 9)!
-    if (e.road4Kind === 'spitter' && a.windupUntil > nowS) {
-      const wp = pose.windupProg || 0.5;
-      const tailX = drawX + (a.flip ? 8 : -8);
-      const tailY = e.y - 38;
+    // Заряд янтарного жала у «Багрового Жалоплюя» точно на луковице хвоста (AIM3: в последние 0,14 с вспыхивает белым ядром и каплей по направлению выстрела!)
+    if (e.road4Kind === 'spitter' && (a.windupUntil > nowS || e.pendingSpit)) {
+      const ps = e.pendingSpit;
+      const wp = ps ? Math.max(0, Math.min(1, 1 - ps.t / (ps.maxT || 0.52))) : (pose.windupProg || 0.5);
+      const isNow = ps ? ps.t <= 0.14 : wp > 0.74;
+      const tailX = drawX + (a.flip ? -3 : 3);
+      const tailY = e.y - 44;
+      const orbR = isNow ? 13.5 : (7.5 + wp * 3.5);
       ctx.save();
-      const gOrb = ctx.createRadialGradient(tailX, tailY, 2, tailX, tailY, 10 + wp * 9);
-      gOrb.addColorStop(0, '#fff2c4');
-      gOrb.addColorStop(0.45, '#ff7a45');
+      const gOrb = ctx.createRadialGradient(tailX, tailY, 1.5, tailX, tailY, orbR);
+      gOrb.addColorStop(0, isNow ? '#ffffff' : '#fff0be');
+      gOrb.addColorStop(0.42, isNow ? '#ffd37a' : '#ff8a3d');
       gOrb.addColorStop(1, 'rgba(210, 52, 63, 0)');
       ctx.fillStyle = gOrb;
-      ctx.beginPath(); ctx.arc(tailX, tailY, 10 + wp * 9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(tailX, tailY, orbR, 0, Math.PI * 2); ctx.fill();
+      if (isNow) {
+        const aimA = ps ? ps.baseA : Math.atan2((heroY - 12) - tailY, heroX - tailX);
+        ctx.translate(tailX, tailY);
+        ctx.rotate(aimA);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, 0, 3.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd580';
+        ctx.beginPath();
+        ctx.moveTo(10.5, 0); ctx.lineTo(3.5, -2.6); ctx.lineTo(3.5, 2.6);
+        ctx.closePath(); ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -3921,6 +4408,7 @@
     idol: 'Мраморный Истукан',
     chick: 'Каменный Горгулёнок',
     elite_guest: 'Каменный Гость',
+    mirror_phantom: 'Зеркальный Двойник',
     orc: 'Орк-дубинщик',
     thrower: 'Орк-камнемёт',
     elite_glutton: 'Орк-здоровяк',
@@ -3943,6 +4431,7 @@
       idol:           { hp: 465,    speed: 104, r: 11, custom: true, cd: 0.90 },
       chick:          { hp: 345,    speed: 144, r: 10, custom: true, cd: 1.2 },
       elite_guest:    { hp: 22500,  speed: 84,  r: 18, custom: true, elite: true, cd: 1.4 },
+      mirror_phantom: { hp: 920,    speed: 0,   r: 18, custom: true, cd: 99 },
       orc:            { hp: 910,    speed: 106, r: 12, custom: true, cd: 0.88 },
       thrower:        { hp: 720,    speed: 82,  r: 11, custom: true, cd: 1.05 + Math.random() * 0.45 },
       elite_glutton:  { hp: 46000,  speed: 98,  r: 20, custom: true, elite: true, cd: 1.65 },
@@ -4040,18 +4529,37 @@
       g.x = best.x - 165; g.y = best.y + 35;
       settleEntity(g, 12);
 
-      const boss = spawnRoadFoe('boss_gargoyle', { x: best.x + 25, y: best.y + 10 });
+      best.cols.forEach(c => { c.broken = false; });
+      const arenaVitrineSpots = [
+        [best.x - 275, best.y - 210], [best.x + 275, best.y - 210],
+        [best.x - 275, best.y + 210], [best.x + 275, best.y + 210]
+      ];
+      arenaVitrineSpots.forEach((spot, vIdx) => {
+        const existing = road.breakables.find(br => br.kind === 'brk_crystal_vitrine' && Math.hypot(br.x - spot[0], br.y - spot[1]) < 140);
+        if (existing) {
+          existing.broken = false; existing.hp = 2; existing.maxHp = 2;
+        } else {
+          road.breakables.push({
+            id: 'arena-vitrine-' + vIdx, kind: 'brk_crystal_vitrine', mat: 'word', effect: 'glass_shatter',
+            x: spot[0], y: spot[1], r: 21, h: 112, hp: 2, maxHp: 2, hitT: 0, broken: false, flipX: spot[0] > best.x
+          });
+        }
+      });
+
+      const boss = spawnRoadFoe('boss_gargoyle', { x: best.x + 55, y: best.y - 10 });
       if (boss) {
         Object.assign(boss, {
           name: 'Каменная Горгулья', rotunda: best,
-          diveState: 'hover', diveTimer: 1.1, ux: -1, uy: 0.2, diveDist: 0,
-          stunT: 0, volleyCd: 0.35, gustAcc: 0, hoverCount: 0, chainDivesLeft: 0,
+          diveState: 'hover', diveTimer: 0.90, ux: -1, uy: 0.2, diveDist: 0,
+          stunT: 0, volleyCd: 0.45, gustAcc: 0, hoverCount: 0, actionSeq: 1, chainDivesLeft: 0,
+          orbitAng: -0.4, orbitDir: 1, _vx: 0, _vy: 0, secondFanT: 0,
           phase2Awoken: false, road4VulnMult: 0.50
         });
         road.actBoss = boss;
-        spawnMaterialParticles(best.x + 25, best.y - 20, 'stone', 16);
+        spawnMaterialParticles(best.x + 55, best.y - 24, 'stone', 18);
+        addSlashBurst(best.x + 55, best.y - 28, 0, 74, 'prism_cast', 0.28);
       }
-      if (typeof announce === 'function') announce('Каменная Горгулья! В полёте Чешуя -50% — сбей её Пике об колонну или витрину (УРОН ×2,4)!', { seconds: 4.2, priority: 10, now: true });
+      if (typeof announce === 'function') announce('Каменная Горгулья Зеркального зала! Разбивай её Зеркальных Двойников и лови Пике на колонны (УРОН ×2,4)!', { seconds: 4.4, priority: 10, now: true });
     } else if (num === 3) {
       let best = road.camps[0], bd = 1e9;
       for (const cp of road.camps) {
@@ -4532,7 +5040,7 @@
       if (typeof sfx === 'function') sfx('ukhnebBoom');
       if (typeof announce === 'function') announce('Обвал западной ротонды! Встречай Горгулью (6:00) у целых колонн и витрин!', { seconds: 3.8 });
     }
-    if (!road.eventsDone.landing && c >= 455 && road.stage === 2) {
+    if (!road.eventsDone.landing && c >= 455 && road.stage === 2 && !road.actBoss) {
       road.eventsDone.landing = true;
       const gl = spawnRoadFoe('elite_glutton', { x: Math.max(580, Math.min(3020, g.x)), y: 610 }, 54000);
       if (gl && typeof sfx === 'function') sfx('elite');
@@ -4630,7 +5138,7 @@
       road.eventsDone.dog = true;
       de.active = true;
       if (typeof announce === 'function') {
-        announce('Слово: Белая волчица зовёт на помощь — Чёрный пёс придавлен стволом! Удержи пятно 3,8 с!', { seconds: 4.2 });
+        announce('Белая волчица зовёт на помощь — Чёрный пёс придавлен стволом! Удержи пятно 3,8 с!', { seconds: 4.2 });
       }
     }
 
@@ -5109,7 +5617,7 @@
         if (!foe || foe.hp <= 0) continue;
         const dh = Math.hypot(foe.x - g.x, foe.y - g.y);
         if (dh > 285) continue;
-        let sc = (foe.road4Kind === 'boss_root_node' ? 520 : foe.road4ActBoss ? 420 : foe.elite ? 340 : 120) - dh * 0.4;
+        let sc = (foe.road4Kind === 'boss_root_node' ? 520 : foe.road4Kind === 'mirror_phantom' ? 500 : foe.road4ActBoss ? 420 : foe.elite ? 340 : 120) - dh * 0.4;
         if (foe._wordMarkUntil && g.t < foe._wordMarkUntil) sc += 140;
         if (foe.road4Kind === 'spitter' || foe.road4Kind === 'thrower') sc += 75;
         if (sc > prioScore) { prioScore = sc; prio = foe; }
@@ -5220,11 +5728,12 @@
         for (const foe of g.enemies) {
           if (!foe || foe.hp <= 0) continue;
           const dHero = Math.hypot(foe.x - g.x, foe.y - g.y);
-          if (dHero > 310 && foe.road4Kind !== 'boss_root_node') continue;
+          if (dHero > 310 && foe.road4Kind !== 'boss_root_node' && foe.road4Kind !== 'mirror_phantom') continue;
           const dSelf = Math.hypot(foe.x - al.x, foe.y - al.y);
           let score = 310 - dSelf * 0.68 - dHero * 0.32;
           score += ((foe.x - g.x) * flankSign > 0) ? 55 : -22;
           if (foe.road4Kind === 'boss_root_node') score += 230;
+          if (foe.road4Kind === 'mirror_phantom') score += (idx === 0 ? 280 : 190);
           if (foe._wordMarkUntil && g.t < foe._wordMarkUntil) score += 95;
           if (idx === 0 && (foe.road4Kind === 'spitter' || foe.road4Kind === 'thrower' || foe.road4Kind === 'chick')) score += 110;
           if (idx === 1 && (foe.elite || foe.road4ActBoss)) score += 105;
@@ -5248,14 +5757,23 @@
         let gx = (!leashBack && best) ? (best.x + flankSign * (best.road4ActBoss ? 52 : 26)) : guardX;
         let gy = (!leashBack && best) ? (best.y + (idx === 0 ? -10 : 12)) : guardY;
 
-        // Уклонение от красной полосы Пике Горгульи и падающих глыб!
-        if (road.actBoss && road.actBoss.road4ActBoss === 2 && road.actBoss.diveState === 'aim') {
+        // Уклонение от полосы Пике, Каменного Прыжка и лучей Резонанса Горгульи!
+        if (road.actBoss && road.actBoss.road4ActBoss === 2) {
           const b = road.actBoss;
-          const perp = (al.x - b.x) * (-b.uy) + (al.y - b.y) * b.ux;
-          if (Math.abs(perp) < 68) {
-            const side = perp >= 0 ? 1 : -1;
-            gx = al.x + (-b.uy) * side * 95;
-            gy = al.y + b.ux * side * 95;
+          if (b.diveState === 'aim') {
+            const perp = (al.x - b.x) * (-b.uy) + (al.y - b.y) * b.ux;
+            if (Math.abs(perp) < 68) {
+              const side = perp >= 0 ? 1 : -1;
+              gx = al.x + (-b.uy) * side * 95;
+              gy = al.y + b.ux * side * 95;
+            }
+          } else if (b.diveState === 'pounce_leap' && b.slamTx !== undefined) {
+            const sd = Math.hypot(al.x - b.slamTx, al.y - b.slamTy);
+            if (sd < 126) {
+              const sa = Math.atan2(al.y - b.slamTy, al.x - b.slamTx);
+              gx = b.slamTx + Math.cos(sa) * 145;
+              gy = b.slamTy + Math.sin(sa) * 145;
+            }
           }
         }
 
@@ -5447,7 +5965,11 @@
         continue;
       }
 
-      if (e.stun > 0) { e.stun -= dt; continue; }
+      if (e.stun > 0) {
+        e.stun -= dt;
+        if (e.pendingSpit) { e.pendingSpit = null; e.r4Cd = Math.max(e.r4Cd || 0, 1.1); }
+        continue;
+      }
 
       const dx = g.x - e.x, dy = g.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
@@ -5482,26 +6004,30 @@
           }
         }
       }
-      // 1. БАГРОВЫЙ ЖАЛОПЛЮЙ (лесной скорпион: одиночный или парный залп быстрыми ядовитыми шипами!)
+      // 1. БАГРОВЫЙ ЖАЛОПЛЮЙ (лесной скорпион: чистая прицельная янтарная нить от кончика хвоста и хитиново-янтарные жала без визуального мусора!)
       else if (e.road4Kind === 'spitter') {
         if (e.pendingSpit) {
           e.pendingSpit.t -= dt;
           if (e.pendingSpit.t <= 0) {
             const ps = e.pendingSpit;
             e.pendingSpit = null;
-            const baseA = Math.atan2(ps.uy, ps.ux);
-            const angles = ps.twin ? [baseA - 0.14, baseA + 0.14] : [baseA];
-            addSlashBurst(e.x + ps.ux * 18, e.y - 22 + ps.uy * 18, baseA, 26, 'foe_bark', 0.18);
-            for (const sa of angles) {
+            const st = getScorpionStingerOrigin(e);
+            const baseA = ps.baseA;
+            const angles = ps.twin ? [baseA - 0.115, baseA + 0.115] : [baseA];
+            spawnMaterialParticles(st.x + Math.cos(baseA) * 8, st.y + Math.sin(baseA) * 8, 'resin', 3, { round: true, speed: 62, vz: 32, life: 0.18, size: 2.3 });
+            road._spitterShotSeq = (road._spitterShotSeq || 0) + 1;
+            const leavesSap = !ps.twin && (road._spitterShotSeq % 3 === 0);
+            for (let ai = 0; ai < angles.length; ai++) {
+              const sa = angles[ai];
               road.hazards.push({
                 kind: 'scorpion_bolt',
-                x: e.x + Math.cos(sa) * 18,
-                y: e.y - 14 + Math.sin(sa) * 18,
-                vx: Math.cos(sa) * 435,
-                vy: Math.sin(sa) * 435,
+                x: st.x + Math.cos(sa) * 10,
+                y: st.y + Math.sin(sa) * 10,
+                vx: Math.cos(sa) * 430,
+                vy: Math.sin(sa) * 430,
                 dist: 0,
                 maxDist: ps.len,
-                trail: [],
+                leavesSap: leavesSap && ai === 0,
                 foe: e
               });
             }
@@ -5515,12 +6041,16 @@
         }
         e.r4Cd -= dt;
         if (e.r4Cd <= 0 && dist < 395) {
-          e.r4Cd = 2.55;
-          const twin = road.clock >= 90 && Math.random() < 0.42;
-          startEnemyAttackAnim(anim, nowS, 0.52, 0.22, 0.16);
-          const ray = raycastCover(e.x, e.y, ux, uy, 375);
-          road.hazards.push({ kind: 'smear', x1: e.x, y1: e.y, ux, uy, len: ray.len, windup: 0.52, maxW: 0.52, foe: e });
-          e.pendingSpit = { t: 0.51, ux, uy, len: ray.len, twin };
+          e.r4Cd = 2.60;
+          const twin = road.clock >= 90 && Math.random() < 0.38;
+          startEnemyAttackAnim(anim, nowS, 0.54, 0.20, 0.16);
+          const st = getScorpionStingerOrigin(e);
+          const aimDx = g.x - st.x, aimDy = (g.y - 12) - st.y;
+          const aimD = Math.hypot(aimDx, aimDy) || 1;
+          const sux = aimDx / aimD, suy = aimDy / aimD;
+          const ray = raycastCover(e.x, e.y, ux, uy, 385);
+          const flightLen = Math.min(395, Math.max(ray.len + 24, aimD + 36));
+          e.pendingSpit = { t: 0.54, maxT: 0.54, ux: sux, uy: suy, baseA: Math.atan2(suy, sux), len: flightLen, twin };
         }
       }
       // 2. КАМЕННЫЙ ГОРГУЛЁНОК (стремительный крылатый перехватчик Стеклянного дома!)
@@ -5617,6 +6147,8 @@
             });
           }
         }
+      } else if (e.road4Kind === 'mirror_phantom') {
+        stepMirrorPhantom(e, dt);
       } else if (e.road4ActBoss === 1) {
         stepBossForest(e, dt, nowS, anim);
       } else if (e.road4ActBoss === 2) {
@@ -5761,82 +6293,215 @@
     }
   }
 
+  // ЗЕРКАЛЬНЫЕ ДВОЙНИКИ ГОРГУЛЬИ: заряжаются 1,32 с (можно разбить, отразив 2400 урона в босса!) или прорезают зал!
+  function stepMirrorPhantom(ph, dt) {
+    if (!road || !g || ph.hp <= 0) return;
+    if (ph.phState === 'charge') {
+      ph.phTimer -= dt;
+      if (ph.phTimer > 0.45) {
+        const dx = g.x - ph.x, dy = g.y - ph.y;
+        const d = Math.hypot(dx, dy) || 1;
+        ph.ux = dx / d; ph.uy = dy / d;
+      }
+      if (ph.phTimer <= 0) {
+        ph.phState = 'dash';
+        ph.dashDist = 0;
+        if (typeof sfx === 'function') sfx('claw');
+      }
+    } else if (ph.phState === 'dash') {
+      const step = 710 * dt;
+      ph.x += ph.ux * step;
+      ph.y += ph.uy * step;
+      ph.dashDist = (ph.dashDist || 0) + step;
+      if (Math.random() < 0.7) {
+        ch4SkillState.windStreaks.push({
+          x: ph.x + (Math.random() - 0.5) * 28,
+          y: ph.y - 14 + (Math.random() - 0.5) * 22,
+          ux: ph.ux, uy: ph.uy, len: 30, col: '#8cdae2', t: 0.20, maxT: 0.20
+        });
+      }
+      if (!ph.hitHero && Math.hypot(ph.x - g.x, ph.y - g.y) < 42) {
+        ph.hitHero = true;
+        heroFlatDamage(124, ph);
+      }
+      if (ph.dashDist >= (ph.phLen || 580) || (road.pen && !isInsideBossPen(road.pen, ph.x, ph.y, 14))) {
+        ph.phantomExpired = true;
+        ph.hp = 0;
+        onRoad4EnemyDeath(ph);
+        const idx = g.enemies.indexOf(ph);
+        if (idx >= 0) g.enemies.splice(idx, 1);
+      }
+    }
+  }
+
   function stepBossGargoyle(b, dt, nowS, anim) {
-    const phase2 = b.hp <= b.max * 0.55;
+    const phase2 = b.hp <= b.max * 0.58;
     if (phase2 && !b.phase2Awoken) {
-      triggerBossPhase2Awakening(b, 'stone', 'Горгулья в буре — Фаза II! Двойное Пике и восстановлены колонны!', 'foe_stone');
-      // Гарантия от софт-лока: если все колонны ротонды уже сбиты, в Фазе II поднимаются 3 хрустальных обелиска!
+      triggerBossPhase2Awakening(b, 'word', 'Горгулья расколола зеркала — Фаза II! Хрустальный Резонанс, 3 Двойника и Двойное Пике!', 'prism_hit');
       const intact = b.rotunda.cols.filter(c => !c.broken).length;
       if (intact < 2) {
         b.rotunda.cols.slice(0, 3).forEach(col => {
           col.broken = false;
-          spawnMaterialParticles(col.x, col.y - 18, 'stone', 12);
+          spawnMaterialParticles(col.x, col.y - 18, 'word', 12);
         });
       }
     }
     if (b.stunT > 0) {
       b.stunT -= dt;
-      b.road4VulnMult = Math.max(b.road4VulnMult || 2.0, 2.1);
+      b._vx = 0; b._vy = 0;
+      b.secondFanT = 0;
+      b.road4VulnMult = Math.max(b.road4VulnMult || 2.1, 2.1);
       if (b.stunT <= 0) b.road4VulnMult = 0.50;
       return;
     }
-    // В воздухе Каменная Чешуя режет прямой урон вдвое — нужно ловить Горгулью на колонны или витрины!
-    b.road4VulnMult = 0.50;
 
-    // Анти-софтлок: если все 6 колонн разбиты, раз в 14 с восстанавливаем 2 крайние колонны
+    b.road4VulnMult = (b.diveState === 'pounce_perch') ? 1.25 : 0.50;
+
     if (!b.rotunda.cols.some(c => !c.broken)) {
       b._pillarRegen = (b._pillarRegen || 0) + dt;
-      if (b._pillarRegen >= 12.0) {
+      if (b._pillarRegen >= 11.0) {
         b._pillarRegen = 0;
-        b.rotunda.cols.slice(0, 2).forEach(col => { col.broken = false; spawnMaterialParticles(col.x, col.y - 16, 'word', 10); });
+        b.rotunda.cols.slice(0, 2).forEach(col => {
+          col.broken = false;
+          spawnMaterialParticles(col.x, col.y - 16, 'word', 12);
+        });
+      }
+    }
+
+    if (b.secondFanT > 0) {
+      b.secondFanT -= dt;
+      if (b.secondFanT <= 0) {
+        startEnemyAttackAnim(anim, nowS, 0.10, 0.20, 0.10);
+        addSlashBurst(b.x, b.y - 28, Math.atan2(g.y - b.y, g.x - b.x), 54, 'prism_cast', 0.20);
+        const base2 = Math.atan2(g.y - b.y, g.x - b.x);
+        for (const off of [-0.33, -0.19, -0.06, 0.06, 0.19, 0.33]) {
+          const a2 = base2 + off;
+          road.hazards.push({
+            kind: 'feather_shot', x: b.x, y: b.y, vx: Math.cos(a2) * 285, vy: Math.sin(a2) * 285, t: 2.6, foe: b
+          });
+        }
       }
     }
 
     if (b.diveState === 'hover') {
       b.diveTimer -= dt;
       b.volleyCd -= dt;
+      b.orbitAng = (b.orbitAng || 0) + (b.orbitDir || 1) * (phase2 ? 1.18 : 0.92) * dt;
+      if (road.pen) {
+        const desiredX = Math.max(road.pen.x - 310, Math.min(road.pen.x + 310, g.x + Math.cos(b.orbitAng) * 228));
+        const desiredY = Math.max(road.pen.y - 265, Math.min(road.pen.y + 265, g.y + Math.sin(b.orbitAng * 1.5) * 168));
+        const odx = desiredX - b.x, ody = desiredY - b.y;
+        const od = Math.hypot(odx, ody) || 1;
+        const flySpd = Math.min(od * 3.2, phase2 ? 196 : 162);
+        b._vx = (odx / od) * flySpd;
+        b._vy = (ody / od) * flySpd;
+        b.x += b._vx * dt;
+        b.y += b._vy * dt;
+      }
+
       b.gustAcc = (b.gustAcc || 0) + dt;
-      if (b.gustAcc >= 0.38) {
+      if (b.gustAcc >= 0.36) {
         b.gustAcc = 0;
         spawnMaterialParticles(b.x, b.y + 4, 'stone', 2, { speed: 46, vz: 25, life: 0.28, size: 3 });
       }
+
       if (b.volleyCd <= 0) {
-        b.volleyCd = phase2 ? 1.85 : 2.55;
-        startEnemyAttackAnim(anim, nowS, 0.24, 0.22, 0.12);
+        b.volleyCd = phase2 ? 2.05 : 2.45;
+        b.orbitDir = (b.orbitDir || 1) * -1;
+        startEnemyAttackAnim(anim, nowS, 0.22, 0.22, 0.12);
         if (typeof sfx === 'function') sfx('bossVolley');
         const base = Math.atan2(g.y - b.y, g.x - b.x);
-        const count = phase2 ? 3 : 2;
+        addSlashBurst(b.x + Math.cos(base) * 22, b.y - 26 + Math.sin(base) * 18, base, 52, 'foe_stone', 0.20);
+        const count = 2;
         for (let k = -count; k <= count; k++) {
-          const a = base + k * 0.20;
+          const a = base + k * 0.19;
           road.hazards.push({
-            kind: 'feather_shot', x: b.x, y: b.y, vx: Math.cos(a) * 305, vy: Math.sin(a) * 305, t: 2.5, foe: b
+            kind: 'feather_shot', x: b.x, y: b.y, vx: Math.cos(a) * 310, vy: Math.sin(a) * 310, t: 2.5, foe: b
           });
         }
-        if (phase2) {
-          for (const off of [-0.31, -0.10, 0.10, 0.31]) {
-            const a = base + off;
-            road.hazards.push({
-              kind: 'feather_shot', x: b.x, y: b.y, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, t: 2.7, foe: b
-            });
-          }
+        if (phase2) b.secondFanT = 0.26;
+      }
+
+      if (b.diveTimer <= 0 && road.pen) {
+        b.actionSeq = (b.actionSeq || 0) + 1;
+        const mod = phase2 ? (b.actionSeq % 4) : (b.actionSeq % 3);
+
+        if (mod === 1) {
+          const leftSide = g.x > road.pen.x;
+          b.swoopTx = road.pen.x + (leftSide ? -225 : 225);
+          b.swoopTy = Math.max(road.pen.y - 165, Math.min(road.pen.y + 165, g.y + (Math.random() - 0.5) * 80));
+          b.afterSwoop = 'aim';
+          b.diveState = 'swoop';
+          b.diveTimer = 0.38;
+          b.chainDivesLeft = phase2 ? 1 : 0;
+        } else if (mod === 2) {
+          b.swoopTx = road.pen.x;
+          b.swoopTy = road.pen.y - 150;
+          b.afterSwoop = 'mirror_cast';
+          b.diveState = 'swoop';
+          b.diveTimer = 0.36;
+        } else if (mod === 0) {
+          b.slamTx = Math.max(road.pen.x - 290, Math.min(road.pen.x + 290, g.x + Math.cos(ch4SkillState.faceAng || 0) * 32));
+          b.slamTy = Math.max(road.pen.y - 250, Math.min(road.pen.y + 250, g.y + Math.sin(ch4SkillState.faceAng || 0) * 32));
+          b.pounceStartX = b.x; b.pounceStartY = b.y;
+          b.pounceMaxT = phase2 ? 0.82 : 0.92;
+          b.diveTimer = b.pounceMaxT;
+          b.diveState = 'pounce_leap';
+          if (typeof sfx === 'function') sfx('waveIncoming');
+        } else {
+          b.swoopTx = road.pen.x;
+          b.swoopTy = road.pen.y - 10;
+          b.afterSwoop = 'resonance_charge';
+          b.diveState = 'swoop';
+          b.diveTimer = 0.40;
         }
       }
-      if (b.diveTimer <= 0 && road.pen) {
-        b.hoverCount = (b.hoverCount || 0) + 1;
-        if (b.hoverCount % 2 === 0 && g.enemies.length < 28) {
-          spawnRoadFoe('chick', { x: road.pen.x - 210, y: road.pen.y - 120 });
-          spawnRoadFoe('chick', { x: road.pen.x + 210, y: road.pen.y + 120 });
+    } else if (b.diveState === 'swoop') {
+      b.diveTimer -= dt;
+      const dx = (b.swoopTx ?? b.x) - b.x, dy = (b.swoopTy ?? b.y) - b.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const spd = Math.max(460, d / Math.max(0.06, b.diveTimer));
+      const step = Math.min(d, spd * dt);
+      b._vx = (dx / d) * spd; b._vy = (dy / d) * spd;
+      b.x += (dx / d) * step; b.y += (dy / d) * step;
+      if (Math.random() < 0.65) {
+        ch4SkillState.windStreaks.push({
+          x: b.x + (Math.random() - 0.5) * 36, y: b.y - 24 + (Math.random() - 0.5) * 24,
+          ux: dx / d, uy: dy / d, len: 30, col: '#cfe8ee', t: 0.20, maxT: 0.20
+        });
+      }
+      if (b.diveTimer <= 0 || d < 10) {
+        b._vx = 0; b._vy = 0;
+        if (b.afterSwoop === 'aim') {
+          b.diveState = 'aim';
+          b.aimMaxT = phase2 ? 1.24 : 1.40;
+          b.diveTimer = b.aimMaxT;
+          const adx = g.x - b.x, ady = g.y - b.y, ad = Math.hypot(adx, ady) || 1;
+          b.ux = adx / ad; b.uy = ady / ad;
+        } else if (b.afterSwoop === 'mirror_cast') {
+          b.diveState = 'mirror_cast';
+          b.diveTimer = 0.62;
+          b.mirrorsSpawned = false;
+        } else if (b.afterSwoop === 'resonance_charge') {
+          b.diveState = 'resonance_charge';
+          b.diveTimer = 1.10;
+          b.resAngle = Math.atan2(g.y - b.y, g.x - b.x) + 0.42;
+          let woken = 0;
+          for (const st of road.statues) {
+            if (woken >= 2) break;
+            if (st.state === 'sleep' && Math.hypot(st.x - b.x, st.y - b.y) < 520) {
+              st.state = 'waking'; st.wakeT = 0.65;
+              spawnMaterialParticles(st.x, st.y - 20, 'word', 8);
+              woken++;
+            }
+          }
+          if (typeof sfx === 'function') sfx('waveIncoming');
+          if (typeof announce === 'function') announce('Хрустальный Резонанс! Уходи из секторов или прячься за целой колонной!', { seconds: 2.8 });
         }
-        const leftSide = g.x > road.pen.x;
-        b.x = road.pen.x + (leftSide ? -205 : 205);
-        b.y = Math.max(road.pen.y - 145, Math.min(road.pen.y + 145, g.y + (Math.random() - 0.5) * 90));
-        b.diveState = 'aim';
-        b.diveTimer = phase2 ? 1.32 : 1.48;
-        b.chainDivesLeft = phase2 ? 1 : 0;
       }
     } else if (b.diveState === 'aim') {
       b.diveTimer -= dt;
-      if (b.diveTimer > 0.62) {
+      if (b.diveTimer > 0.56) {
         const dx = g.x - b.x, dy = g.y - b.y;
         const d = Math.hypot(dx, dy) || 1;
         b.ux = dx / d; b.uy = dy / d;
@@ -5844,19 +6509,21 @@
       if (b.diveTimer <= 0) {
         b.diveState = 'dive';
         b.diveDist = 0;
+        b.diveHitHero = false;
         if (typeof sfx === 'function') sfx('claw');
       }
     } else if (b.diveState === 'dive') {
-      const step = 795 * dt;
+      const step = 805 * dt;
+      b._vx = b.ux * 805; b._vy = b.uy * 805;
       b.x += b.ux * step;
       b.y += b.uy * step;
       b.diveDist += step;
 
-      if (Math.random() < 0.75) {
+      if (Math.random() < 0.78) {
         ch4SkillState.windStreaks.push({
           x: b.x + (Math.random() - 0.5) * 44,
           y: b.y + (Math.random() - 0.5) * 34,
-          ux: b.ux, uy: b.uy, len: 38, col: '#e8dfe2', t: 0.24, maxT: 0.24
+          ux: b.ux, uy: b.uy, len: 40, col: '#e8dfe2', t: 0.24, maxT: 0.24
         });
       }
 
@@ -5864,6 +6531,7 @@
         if (!col.broken && Math.hypot(b.x - col.x, b.y - col.y) < b.r + col.r + 18) {
           col.broken = true;
           spawnMaterialParticles(col.x, col.y - 22, 'stone', 22, { speed: 105 });
+          spawnMaterialParticles(col.x, col.y - 22, 'word', 10, { speed: 95 });
           road.hazards.push({ kind: 'crater_scar', x: col.x, y: col.y, r: 88, t: 1.4 });
           addSlashBurst(col.x, col.y - 18, 0, 76, 'prism_hit', 0.28);
           addSlashBurst(col.x, col.y - 18, Math.PI, 76, 'prism_hit', 0.28);
@@ -5871,7 +6539,7 @@
           b.road4VulnMult = 2.4;
           b.chainDivesLeft = 0;
           b.diveState = 'hover';
-          b.diveTimer = 2.2;
+          b.diveTimer = 2.1;
           g.coins = (g.coins || 0) + 35;
           const hAmt = Math.round(g.maxhp * 0.10);
           if (typeof heal === 'function') heal(hAmt, false, 'breakable');
@@ -5882,19 +6550,143 @@
           return;
         }
       }
-      if (Math.hypot(b.x - g.x, b.y - g.y) < 96) heroFlatDamage(188, b);
+      if (!b.diveHitHero && Math.hypot(b.x - g.x, b.y - g.y) < 92) {
+        b.diveHitHero = true;
+        heroFlatDamage(188, b);
+      }
 
-      if (b.diveDist > 760 || (road.pen && !isInsideBossPen(road.pen, b.x, b.y, 32))) {
+      if (b.diveDist > 740 || (road.pen && !isInsideBossPen(road.pen, b.x, b.y, 34))) {
         if (b.chainDivesLeft > 0 && road.pen) {
           b.chainDivesLeft -= 1;
-          b.x = Math.max(road.pen.x - 240, Math.min(road.pen.x + 240, b.x));
-          b.y = Math.max(road.pen.y - 180, Math.min(road.pen.y + 180, b.y));
+          b.x = Math.max(road.pen.x - 245, Math.min(road.pen.x + 245, b.x));
+          b.y = Math.max(road.pen.y - 185, Math.min(road.pen.y + 185, b.y));
+          const adx = g.x - b.x, ady = g.y - b.y, ad = Math.hypot(adx, ady) || 1;
+          b.ux = adx / ad; b.uy = ady / ad;
           b.diveState = 'aim';
-          b.diveTimer = 1.05;
+          b.aimMaxT = 1.02;
+          b.diveTimer = 1.02;
         } else {
-          b.diveState = 'hover';
-          b.diveTimer = phase2 ? 1.55 : 2.3;
+          b.diveState = 'flare';
+          b.diveTimer = 0.28;
+          const fa = Math.atan2(g.y - b.y, g.x - b.x);
+          addSlashBurst(b.x, b.y - 24, fa, 68, 'prism_cast', 0.26);
+          for (const off of [-0.24, 0, 0.24]) {
+            road.hazards.push({
+              kind: 'feather_shot', x: b.x, y: b.y, vx: Math.cos(fa + off) * 290, vy: Math.sin(fa + off) * 290, t: 2.3, foe: b
+            });
+          }
         }
+      }
+    } else if (b.diveState === 'flare') {
+      b.diveTimer -= dt;
+      if (b.diveTimer <= 0) {
+        b.diveState = 'hover';
+        b.diveTimer = phase2 ? 1.05 : 1.30;
+      }
+    } else if (b.diveState === 'mirror_cast') {
+      b.diveTimer -= dt;
+      if (!b.mirrorsSpawned && b.diveTimer <= 0.34 && road.pen) {
+        b.mirrorsSpawned = true;
+        const count = phase2 ? 3 : 2;
+        const spots = [
+          { x: road.pen.x - 245, y: road.pen.y - 115 },
+          { x: road.pen.x + 245, y: road.pen.y + 115 },
+          { x: road.pen.x + 235, y: road.pen.y - 135 }
+        ];
+        for (let k = 0; k < count; k++) {
+          const sp = spots[k];
+          const ph = spawnRoadFoe('mirror_phantom', sp, phase2 ? 1050 : 880);
+          if (ph) {
+            const dx = g.x - sp.x, dy = g.y - sp.y, d = Math.hypot(dx, dy) || 1;
+            Object.assign(ph, {
+              phState: 'charge', phMaxT: 1.35, phTimer: 1.35, phLen: 590,
+              ux: dx / d, uy: dy / d, hitHero: false
+            });
+            spawnMaterialParticles(sp.x, sp.y - 20, 'word', 10, { speed: 78 });
+            addSlashBurst(sp.x, sp.y - 22, Math.atan2(dy, dx), 48, 'prism_cast', 0.24);
+          }
+        }
+        if (typeof sfx === 'function') sfx('arenaWall');
+        if (typeof announce === 'function') announce('Зеркальные двойники! Разбей иллюзию до рывка — её осколки ранят Горгулью!', { seconds: 3.0 });
+      }
+      if (b.diveTimer <= 0) {
+        b.diveState = 'hover';
+        b.diveTimer = phase2 ? 1.15 : 1.40;
+      }
+    } else if (b.diveState === 'pounce_leap') {
+      b.diveTimer -= dt;
+      const p = Math.max(0, Math.min(1, 1 - (b.diveTimer / (b.pounceMaxT || 0.90))));
+      b.x = b.pounceStartX + (b.slamTx - b.pounceStartX) * p;
+      b.y = b.pounceStartY + (b.slamTy - b.pounceStartY) * p;
+      if (b.diveTimer <= 0) {
+        b.x = b.slamTx; b.y = b.slamTy;
+        spawnMaterialParticles(b.x, b.y - 12, 'stone', 20, { speed: 112 });
+        spawnMaterialParticles(b.x, b.y - 12, 'word', 8, { speed: 92 });
+        road.hazards.push({ kind: 'crater_scar', x: b.x, y: b.y, r: 112, t: 1.5 });
+        addSlashBurst(b.x, b.y - 14, 0, 88, 'foe_stone', 0.28);
+        addSlashBurst(b.x, b.y - 14, Math.PI * 0.5, 88, 'prism_hit', 0.28);
+        if (typeof sfx === 'function') sfx('ukhnebBoom');
+        if (Math.hypot(g.x - b.x, g.y - b.y) < 114) heroFlatDamage(164, b);
+        const shards = phase2 ? 10 : 8;
+        for (let k = 0; k < shards; k++) {
+          const sa = (k / shards) * Math.PI * 2 + 0.2;
+          road.hazards.push({
+            kind: 'feather_shot', x: b.x, y: b.y, vx: Math.cos(sa) * 240, vy: Math.sin(sa) * 240, t: 2.3, foe: b
+          });
+        }
+        b.diveState = 'pounce_perch';
+        b.diveTimer = 0.95;
+      }
+    } else if (b.diveState === 'pounce_perch') {
+      b.diveTimer -= dt;
+      if (b.diveTimer <= 0) {
+        addSlashBurst(b.x, b.y - 24, -Math.PI * 0.5, 72, 'foe_stone', 0.24);
+        spawnMaterialParticles(b.x, b.y - 8, 'stone', 8, { speed: 75 });
+        if (g.enemies.length < 28 && road.pen) {
+          spawnRoadFoe('chick', { x: road.pen.x - 215, y: road.pen.y - 120 });
+          spawnRoadFoe('chick', { x: road.pen.x + 215, y: road.pen.y + 120 });
+        }
+        b.diveState = 'hover';
+        b.diveTimer = phase2 ? 1.05 : 1.30;
+      }
+    } else if (b.diveState === 'resonance_charge') {
+      b.diveTimer -= dt;
+      if (b.diveTimer <= 0) {
+        b.diveState = 'resonance_sweep';
+        b.diveTimer = 1.18;
+        b.resHitCd = 0;
+        if (typeof sfx === 'function') sfx('bossVolley');
+      }
+    } else if (b.diveState === 'resonance_sweep') {
+      b.diveTimer -= dt;
+      b.resAngle = (b.resAngle || 0) + 0.78 * dt;
+      b.resHitCd = Math.max(0, (b.resHitCd || 0) - dt);
+      if (b.resHitCd <= 0) {
+        for (let k = 0; k < 3; k++) {
+          const ba = b.resAngle + (k * Math.PI * 2) / 3;
+          const bux = Math.cos(ba), buy = Math.sin(ba);
+          let beamLen = 470;
+          if (b.rotunda && Array.isArray(b.rotunda.cols)) {
+            for (const col of b.rotunda.cols) {
+              if (col.broken) continue;
+              const rx = col.x - b.x, ry = col.y - b.y;
+              const along = rx * bux + ry * buy;
+              const perp = Math.abs(rx * (-buy) + ry * bux);
+              if (along > 24 && along < beamLen && perp < col.r + 14) beamLen = along;
+            }
+          }
+          const x2 = b.x + bux * beamLen, y2 = (b.y - 12) + buy * beamLen;
+          if (distSeg(g.x, g.y - 10, b.x, b.y - 12, x2, y2) < 18) {
+            b.resHitCd = 0.42;
+            heroFlatDamage(138, b);
+            spawnMaterialParticles(g.x, g.y - 14, 'word', 6);
+            break;
+          }
+        }
+      }
+      if (b.diveTimer <= 0) {
+        b.diveState = 'hover';
+        b.diveTimer = 1.55;
       }
     }
   }
@@ -6079,28 +6871,40 @@
           road.hazards.splice(i, 1);
         }
       } else if (hz.kind === 'scorpion_bolt') {
-        hz.trail.unshift({ x: hz.x, y: hz.y });
-        if (hz.trail.length > 7) hz.trail.pop();
         const stepX = hz.vx * dt, stepY = hz.vy * dt;
         hz.x += stepX; hz.y += stepY;
         hz.dist += Math.hypot(stepX, stepY);
 
-        const hitCov = highCoverAt(hz.x, hz.y, 5);
+        const maybeDropSapPool = (px, py) => {
+          if (!hz.leavesSap) return;
+          let pudCount = 0, tooClose = false;
+          for (const other of road.hazards) {
+            if (other.kind === 'puddle') {
+              pudCount++;
+              if (Math.hypot(other.x - px, other.y - py) < 92) tooClose = true;
+            }
+          }
+          if (pudCount < 3 && !tooClose) {
+            road.hazards.push({ kind: 'puddle', x: px, y: py, r: 26, t: 2.5, tick: 0.60, foe: hz.foe });
+          }
+        };
+
+        const hitCov = highCoverAt(hz.x, hz.y + 18, 5);
         if (hitCov) {
-          spawnMaterialParticles(hz.x, hz.y, 'resin', 6);
+          spawnMaterialParticles(hz.x, hz.y + 14, 'resin', 4, { round: true, speed: 46, life: 0.22, size: 2.4 });
           road.hazards.splice(i, 1);
           continue;
         }
-        if (Math.hypot(hz.x - g.x, (hz.y + 10) - g.y) < 20) {
+        if (Math.hypot(hz.x - g.x, hz.y - (g.y - 12)) < 19) {
           heroFlatDamage(74, hz.foe);
-          spawnMaterialParticles(hz.x, hz.y, 'resin', 6);
-          road.hazards.push({ kind: 'puddle', x: g.x, y: g.y, r: 42, t: 3.6, tick: 0.55, foe: hz.foe });
+          spawnMaterialParticles(hz.x, hz.y + 12, 'resin', 4, { round: true, speed: 52, life: 0.24, size: 2.5 });
+          maybeDropSapPool(g.x, g.y);
           road.hazards.splice(i, 1);
           continue;
         }
         if (hz.dist >= hz.maxDist) {
-          spawnMaterialParticles(hz.x, hz.y, 'resin', 5);
-          road.hazards.push({ kind: 'puddle', x: hz.x, y: hz.y + 8, r: 44, t: 4.0, tick: 0.55, foe: hz.foe });
+          spawnMaterialParticles(hz.x, hz.y + 18, 'resin', 4, { round: true, speed: 42, life: 0.22, size: 2.3 });
+          maybeDropSapPool(hz.x, hz.y + 20);
           road.hazards.splice(i, 1);
         }
       } else if (hz.kind === 'puddle') {
@@ -6134,17 +6938,26 @@
         hz.y += hz.vy * dt;
         hz.t -= dt;
         let hitFoe = null;
-        for (const foe of g.enemies) {
-          if (foe && foe.hp > 0 && Math.hypot(foe.x - hz.x, (foe.y - 10) - hz.y) < (foe.r || 12) + 20) {
-            hitFoe = foe;
-            break;
+        if (hz.onlyTarget) {
+          if (hz.target && hz.target.hp > 0 && Math.hypot(hz.target.x - hz.x, (hz.target.y - 14) - hz.y) < (hz.target.r || 24) + 28) {
+            hitFoe = hz.target;
+          }
+        } else {
+          for (const foe of g.enemies) {
+            if (foe && foe.hp > 0 && Math.hypot(foe.x - hz.x, (foe.y - 10) - hz.y) < (foe.r || 12) + 20) {
+              hitFoe = foe;
+              break;
+            }
           }
         }
         if (hitFoe) {
-          if (typeof hurt === 'function') hurt(hitFoe, Math.round(hz.dmg * (hitFoe.road4VulnMult || 1.0)), 'greatsword');
+          if (typeof hurt === 'function') {
+            if (hz.trueDmg > 0) hurt(hitFoe, hz.trueDmg, 'mirrorblast', { raw: true });
+            else hurt(hitFoe, Math.round(hz.dmg * (hitFoe.road4VulnMult || 1.0)), 'greatsword');
+          }
           if (!hitFoe.road4ActBoss) hitFoe.stun = Math.max(hitFoe.stun || 0, 0.85);
-          addSlashBurst(hz.x, hz.y, Math.atan2(hz.vy, hz.vx), 34, 'prism_hit', 0.22);
-          spawnMaterialParticles(hz.x, hz.y, 'word', 7);
+          addSlashBurst(hz.x, hz.y, Math.atan2(hz.vy, hz.vx), hz.trueDmg > 0 ? 58 : 34, 'prism_hit', 0.26);
+          spawnMaterialParticles(hz.x, hz.y, 'word', hz.trueDmg > 0 ? 12 : 7);
           road.hazards.splice(i, 1);
           continue;
         }
@@ -6337,21 +7150,29 @@
       const aliveNodes = (b.road4ActBoss === 1 && b.phase2Awoken && Array.isArray(g?.enemies))
         ? g.enemies.filter(n => n && n.hp > 0 && n.road4Kind === 'boss_root_node').length
         : 0;
+      const alivePhantoms = (b.road4ActBoss === 2 && Array.isArray(g?.enemies))
+        ? g.enemies.filter(n => n && n.hp > 0 && n.road4Kind === 'mirror_phantom').length
+        : 0;
       const statusTag = (b.road4ActBoss === 1 && aliveNodes > 0) ? ` · ПАНЦИРЬ -55% (УЗЛЫ: ${aliveNodes})`
         : (b.road4ActBoss === 1 && b.phase2Awoken) ? ' · ПАНЦИРЬ РАСКОЛОТ (+35%!)'
         : (b.road4ActBoss === 2 && b.stunT > 0) ? ' · СБИТА (УРОН ×2,4!)'
+        : (b.road4ActBoss === 2 && b.diveState === 'pounce_perch') ? ' · НА ПОЛУ (ОКНО ×1,25!)'
+        : (b.road4ActBoss === 2 && alivePhantoms > 0) ? ` · ДВОЙНИКИ: ${alivePhantoms}`
+        : (b.road4ActBoss === 2 && (b.diveState === 'resonance_charge' || b.diveState === 'resonance_sweep')) ? ' · ХРУСТАЛЬНЫЙ РЕЗОНАНС'
         : (b.road4ActBoss === 2) ? ' · КАМЕННАЯ ЧЕШУЯ -50%'
         : (b.road4ActBoss === 3 && b.restT > 0) ? ' · ОДЫШКА (+45%!)'
         : (b.road4ActBoss === 3 && b.fedArmorT > 0) ? ' · СЫТАЯ БРОНЯ -35%'
         : (b.road4ActBoss === 3 && b.hungryT > 0) ? ' · ГОЛОДНЫЙ (+30%!)'
         : (b.phase2Awoken) ? ' · ФАЗА II' : '';
-      const shielded = (b.road4ActBoss === 1 && aliveNodes > 0) || (b.road4ActBoss === 2 && !(b.stunT > 0)) || (b.road4ActBoss === 3 && b.fedArmorT > 0);
+      const shielded = (b.road4ActBoss === 1 && aliveNodes > 0) || (b.road4ActBoss === 2 && !(b.stunT > 0) && b.diveState !== 'pounce_perch') || (b.road4ActBoss === 3 && b.fedArmorT > 0);
       const barGrad = shielded
         ? 'linear-gradient(90deg,#647b86,#b8d2dc)'
         : (b.phase2Awoken ? 'linear-gradient(90deg,#c93442,#ffb35c)' : 'linear-gradient(90deg,#b84c3b,#ff8566)');
       const tacticHint = (b.road4ActBoss === 1 && aliveNodes > 0) ? 'Разбей 3 светящихся Узла Панциря вокруг босса!'
         : (b.road4ActBoss === 1 && b.breathWindup > 0) ? 'Багровый Выдох — прячься в светлую тень за стволом!'
-        : (b.road4ActBoss === 2 && !(b.stunT > 0)) ? 'Встань за колонну или разбей витрину рядом с Горгульей!'
+        : (b.road4ActBoss === 2 && (b.diveState === 'resonance_charge' || b.diveState === 'resonance_sweep')) ? 'Призматические лучи — уходи по кругу или встань за целую колонну!'
+        : (b.road4ActBoss === 2 && alivePhantoms > 0) ? 'Разбей Зеркального Двойника до рывка — осколки пробьют Горгулью!'
+        : (b.road4ActBoss === 2 && !(b.stunT > 0) && b.diveState !== 'pounce_perch') ? 'Лови Пике Горгульи на колонну или взрывай рядом витрину!'
         : (b.road4ActBoss === 3 && b.eatingTarget) ? 'Толкни плечом кипящий котёл раньше Толстого!'
         : '';
       bar.style.display = 'block';
@@ -6371,15 +7192,21 @@
       bar.style.display = 'none';
     }
 
-    // Плашка «Закалки Дороги» слева ниже баффов (на мобильном при активном боссе опускается ниже полоски босса!)
+    // Плашка «Закалки Дороги» всегда привязана СТРОГО ниже полоски иконок умений (#buffs), чтобы ни на ПК, ни на телефоне не касаться таймера «Бой 0:00»!
     let tBadge = document.getElementById('ch4TemperBadge');
     if (!tBadge) {
       tBadge = document.createElement('div');
       tBadge.id = 'ch4TemperBadge';
-      tBadge.style.cssText = 'position:fixed;left:8px;top:106px;z-index:35;pointer-events:none;font-family:Rubik,system-ui,sans-serif;';
+      tBadge.style.cssText = 'position:fixed;left:10px;top:164px;z-index:35;pointer-events:none;font-family:Rubik,system-ui,sans-serif;';
       document.body.appendChild(tBadge);
     }
-    tBadge.style.top = (narrowHud && b && b.hp > 0) ? '146px' : '106px';
+    const buffsEl = document.getElementById('buffs');
+    const bRect = buffsEl ? buffsEl.getBoundingClientRect() : null;
+    const minTop = (narrowHud && b && b.hp > 0) ? 152 : 162;
+    const dynTop = (bRect && bRect.bottom > 40) ? Math.max(minTop, Math.round(bRect.bottom + 6)) : minTop;
+    const dynLeft = (bRect && bRect.left > 0) ? Math.round(bRect.left) : 10;
+    tBadge.style.top = dynTop + 'px';
+    tBadge.style.left = dynLeft + 'px';
     const tRank = road.temperRank || 0;
     if (tRank > 0) {
       tBadge.style.display = 'block';
@@ -6449,6 +7276,7 @@
           <div style="display:flex;flex-direction:column;gap:4px;">
             <button data-jump="hardcore1" style="background:#3f1b20;color:#ffe0c2;border:1px solid #d96b52;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">🔥 Честный старт 1-й попытки (0:00)</button>
             <button data-jump="start" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">1. Лес 0:15 (Коряжники и Коконы)</button>
+            <button data-jump="scorpions8" style="background:#253942;color:#ffd8a8;border:1px solid #c97a40;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">1б. Залп 8 Жалоплюев (стресс-тест)</button>
             <button data-jump="monolith" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">2. Монолит и Тайник Леса со Стражем</button>
             <button data-jump="dog" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">3. Поляна Волчицы (спасение пса)</button>
             <button data-jump="seal1" style="background:#253942;color:#9ef2fa;border:1px solid #578d99;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">3б. Камень Рубежа у Арки (вызов за 2 с)</button>
@@ -6456,6 +7284,7 @@
             <button data-jump="bridge" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">4. Стеклянный мост и Волчья стая</button>
             <button data-jump="fountain" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">5. Стеклянный дом (Атриум и Витрины)</button>
             <button data-jump="boss2" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 2: Горгулья (6:00)</button>
+            <button data-jump="boss2p2" style="background:#462028;color:#9ef2fa;border:1px solid #8cdae2;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 2: Горгулья Фаза II (Резонанс + Двойники)</button>
             <button data-jump="boats" style="background:#253942;color:#f3ece0;border:1px solid #45626e;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;">6. Берег орков (Бочки и Котлы)</button>
             <button data-jump="boss3" style="background:#462028;color:#ffd9c8;border:1px solid #b84c3b;border-radius:6px;padding:5px 8px;font-size:11px;text-align:left;cursor:pointer;font-weight:700;">⚔ Босс 3: Толстый (9:00)</button>
             <button data-jump="supply" style="background:#463519;color:#ffe7a8;border:1px solid #d5ad5a;border-radius:6px;padding:5px 8px;font-size:11px;text-align:center;cursor:pointer;font-weight:700;">🎁 Полевой Схрон Рода (тест рекламы)</button>
@@ -6557,6 +7386,18 @@
       road.gates[0].state = 'closed'; road.gates[1].state = 'closed';
       spawnMultiSideWaveBurst('forest', 14, true);
       if (typeof announce === 'function') announce('Багровый лес · Коряжники, Жалоплюи и взрывные янтарные коконы!', { seconds: 3.2, priority: 10, now: true });
+    } else if (tag === 'scorpions8') {
+      road.stage = 0; road.clock = 105; g.x = 1800; g.y = 5880;
+      road.eventsDone.dog = true;
+      road.gates[0].state = 'closed'; road.gates[1].state = 'closed';
+      g.hp = g.maxhp;
+      for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2 + 0.18;
+        const rad = 215 + (k % 2) * 35;
+        const sp = spawnRoadFoe('spitter', { x: g.x + Math.cos(ang) * rad, y: g.y + Math.sin(ang) * rad });
+        if (sp) sp.r4Cd = 0.08 + (k % 4) * 0.14;
+      }
+      if (typeof announce === 'function') announce('Стресс-тест Арт-директора · 8 Жалоплюев одновременно: приоритет нитей прицела и янтарные жала!', { seconds: 3.6, priority: 10, now: true });
     } else if (tag === 'monolith') {
       road.stage = 0; road.clock = 35; g.x = 840; g.y = 5430;
       spawnMultiSideWaveBurst('forest', 10, true);
@@ -6591,9 +7432,21 @@
       if (typeof announce === 'function') announce('Хрустальный атриум Стеклянного дома · Витрины, Истуканы и Горгулята!', { seconds: 3.2, priority: 10, now: true });
     } else if (tag === 'boss2') {
       road.stage = 1; road.clock = 360; road.gates[0].state = 'sealed';
+      road.eventsDone.ball = true; road.eventsDone.collapse = true;
       g.x = 1800; g.y = 2900;
       ensureWolfAllies(false, true);
       launchActBoss(2);
+    } else if (tag === 'boss2p2') {
+      road.stage = 1; road.clock = 360; road.gates[0].state = 'sealed';
+      road.eventsDone.ball = true; road.eventsDone.collapse = true;
+      g.x = 1800; g.y = 2900;
+      ensureWolfAllies(true, true);
+      launchActBoss(2);
+      if (road.actBoss) {
+        road.actBoss.hp = Math.round(road.actBoss.max * 0.50);
+        road.actBoss.actionSeq = 1;
+        road.actBoss.diveTimer = 0.20;
+      }
     } else if (tag === 'boats') {
       road.stage = 2; road.clock = 445;
       road.gates[0].state = 'sealed'; road.gates[1].state = 'sealed';
@@ -6604,6 +7457,7 @@
     } else if (tag === 'boss3') {
       road.stage = 2; road.clock = 540;
       road.gates[0].state = 'sealed'; road.gates[1].state = 'sealed';
+      road.eventsDone.landing = true; road.eventsDone.greatHorde = true;
       g.x = 1800; g.y = 1300;
       ensureWolfAllies(false, true);
       launchActBoss(3);
@@ -6652,21 +7506,22 @@
     const rankedUp = info && info.nextRank > info.prevRank;
     const div = document.createElement('div');
     div.id = 'ch4ResultTemperBanner';
-    div.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:12px;background:linear-gradient(180deg,#253835,#182624);border:2px solid #d5ad5a;color:#fff3ce;font-family:Rubik,system-ui,sans-serif;text-align:left;box-shadow:0 4px 12px rgba(0,0,0,0.28);';
+    div.style.cssText = 'margin:4px 0 12px;padding:6px 10px;border-radius:10px;background:linear-gradient(180deg,#253835,#182624);border:1.5px solid #d5ad5a;color:#fff3ce;font-family:Rubik,system-ui,sans-serif;text-align:left;box-shadow:0 3px 8px rgba(0,0,0,0.24);';
     div.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;color:#ffe08a;">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#ffe08a;">
         <span>🔥 Закалка Дороги: ${rankedUp ? `Ступень ${info.prevRank} → ${rank}!` : `Ступень ${rank}`}</span>
-        <span style="font-size:10.5px;color:#8cdae2;">${info ? `+${info.gainXp} опыта пути (${cur.xp}/${nextThr})` : `${cur.xp}/${nextThr}`}</span>
+        <span style="font-size:10px;color:#8cdae2;">${info ? `+${info.gainXp} опыта (${cur.xp}/${nextThr})` : `${cur.xp}/${nextThr}`}</span>
       </div>
-      <div style="font-size:11.5px;color:#eef6f4;margin-top:4px;line-height:1.34;">
-        В следующей попытке Главы 4 Миша получает: <b>+${rank * 11}% к урону</b>, <b>+${rank * 48} HP</b> и <b>-${rank * 4}% входящего урона</b>${rank >= 2 ? ' + <b>1 переброс умений</b>' : ''}.
-      </div>
-      <div style="font-size:10.5px;color:#ecc477;margin-top:4px;line-height:1.28;">
-        💡 Совет: удвой добычу кнопкой ×2 и прокачай «Наследие Рода» (или открой «Набор главы 4» в Лавке), чтобы пробить босса!
+      <div style="font-size:11px;color:#eef6f4;margin-top:2px;line-height:1.28;">
+        Следующий бой: <b>+${rank * 11}% урон</b> · <b>+${rank * 48} HP</b> · <b>-${rank * 4}% урон врагов</b>${rank >= 2 ? ' · <b>+1 переброс</b>' : ''}.
       </div>
     `;
-    if (summaryEl) summaryEl.after(div);
-    else if (scrollEl) scrollEl.prepend(div);
+    if (scrollEl) {
+      scrollEl.style.paddingBottom = '82px';
+      scrollEl.appendChild(div);
+    } else if (summaryEl) {
+      summaryEl.after(div);
+    }
   }
 
   // 13. АДАПТЕР КАРТЫ ДЛЯ MedvedevMapRuntime И ИНТЕГРАЦИЯ
