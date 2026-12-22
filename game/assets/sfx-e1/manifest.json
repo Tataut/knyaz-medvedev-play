@@ -60,6 +60,13 @@
       "bytes": 6269
     },
     {
+      "id": "dog-bark",
+      "file": "dog-bark.mp3",
+      "duration": 1.24,
+      "volumeDb": 0,
+      "bytes": 10492
+    },
+    {
       "id": "dog-growl",
       "file": "dog-growl.mp3",
       "duration": 1.1,
@@ -133,6 +140,7 @@
   "processing": {
     "scarecrow-death": "shotsnd1 30.11: Sonniss ESM Fantasy Game 2 «CLOTHFlp Cloth Canvas Bag Slide Light 02», 0,055–0,330 с, полоса 120 Гц–2 кГц, вход 8 мс, спад 90 мс; запасной scarecrow-death-b.mp3 (CSD Cartoon Bubbles Short, 0,222–0,450 с) — заменить file и bytes (2635), duration 0.228 и путь в config/runtime-files.json",
     "wolf-leap-soft": "wolf-leap: low-pass 1.4 kHz, -0.8 dB; входной файл менеджера crack1",
+    "dog-bark": "Лай qubodup, oga-dog-sounds-montage.mp3, 17,215–17,965 с (CC0, OpenGameArt «Dog Sounds») и 0,6 с dog-growl (Pixabay 103211, Pixabay Content License), перекрытие 110 мс",
     "dog-growl": "Pixabay 103211 «growling beast», нарезка автора ≈1,1 с: моно, +2,4 дБ, спад 80 мс",
     "dog-bite": "2026-11-03_wolf-growl-2.wav: короткий рык, темп ×1.42, срез 150–1950 Гц",
     "dog-death": "2026-11-03_wolf-growl-4.wav: хвост рыка, срез 135–1800 Гц, затухание 330 мс"
